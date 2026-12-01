@@ -1,0 +1,14 @@
+.card-header-custom {
+    background-color: #212529;
+    color: #fff;
+    font-weight: 600;
+}
+
+.table th {
+    white-space: nowrap;
+}
+
+.btn-acao {
+    margin-right: 4px;
+    margin-bottom: 2px;
+}

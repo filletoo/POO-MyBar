@@ -1,0 +1,88 @@
+let estadoGlobal = {
+    modoOperacao: "GESTAO", // GESTAO
+    configuracao: null
+};
+
+// Exibe alertas Bootstrap na tela
+function mostrarAlerta(mensagem, tipo = "success") {
+    const container = document.getElementById("alertContainer");
+    const id = "alert-" + Date.now();
+    container.innerHTML = `
+        <div id="${id}" class="alert alert-${tipo} alert-dismissible fade show shadow-sm" role="alert">
+            ${mensagem}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+    }, 5000);
+}
+
+// Atualiza o badge superior conforme o modo salvo no banco
+async function atualizarModoSistema() {
+    try {
+        const config = await api.get("/configuracao");
+        if (config) {
+            estadoGlobal.configuracao = config;
+            estadoGlobal.modoOperacao = config.modoOperacao || "GESTAO";
+        }
+    } catch (e) {
+        console.warn("Configuração inicial ainda não carregada.");
+    }
+
+    const badge = document.getElementById("badgeModoSistema");
+    if (estadoGlobal.modoOperacao === "ATENDIMENTO") {
+        badge.className = "badge bg-success fs-6";
+        badge.innerHTML = `<i class="bi bi-check-circle"></i> Modo: ATENDIMENTO`;
+    } else {
+        badge.className = "badge bg-warning text-dark fs-6";
+        badge.innerHTML = `<i class="bi bi-lock"></i> Modo: GESTÃO`;
+    }
+}
+
+// Roteador simples entre as telas da ERSw
+async function navegarPara(tela, param = null) {
+    document.getElementById("alertContainer").innerHTML = "";
+    
+    switch (tela) {
+        case "configuracao":
+            await renderTelaConfiguracao();
+            break;
+        case "usuarios":
+            await renderTelaUsuarios();
+            break;
+        case "tipos":
+            await renderTelaTipos();
+            break;
+        case "cardapio":
+            await renderTelaCardapio();
+            break;
+        case "relatorio":
+            await renderTelaRelatorio();
+            break;
+        case "contas":
+            await renderTelaContas();
+            break;
+        case "lancar-item":
+            await renderTelaLancarItem(param); // param = id ou numero da conta
+            break;
+        case "fechar-conta":
+            await renderTelaFecharConta(param); // param = id ou numero da conta
+            break;
+        case "cozinha":
+            await renderTelaCozinha();
+            break;
+        case "entregas":
+            await renderTelaEntregas();
+            break;
+        default:
+            await renderTelaContas();
+    }
+}
+
+// Inicialização ao carregar a página
+document.addEventListener("DOMContentLoaded", async () => {
+    await atualizarModoSistema();
+    await navegarPara("configuracao");
+});
