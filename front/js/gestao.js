@@ -139,7 +139,7 @@ async function renderTelaUsuarios() {
 
 async function carregarListaUsuarios() {
     const nome = document.getElementById("buscaUsuarioNome")?.value || "";
-    cacheUsuarios = await api.get(`/usuarios?nome=${encodeURIComponent(nome)}`) || [];
+    cacheUsuarios = await api.get(`/usuarios/buscar?nome=${encodeURIComponent(nome)}`) || [];
     const tbody = document.getElementById("tabelaUsuariosBody");
 
     if (cacheUsuarios.length === 0) {
@@ -149,21 +149,21 @@ async function carregarListaUsuarios() {
 
     tbody.innerHTML = cacheUsuarios.map(u => `
         <tr>
-            <td><strong>${u.codigo}</strong></td>
+            <td><strong>${u.cod}</strong></td>
             <td>${u.nome}</td>
             <td><span class="badge bg-secondary">${u.tipo}</span></td>
             <td>${u.email}</td>
             <td>
-                <button class="btn btn-sm btn-info text-white btn-acao" onclick="abrirModalUsuario('visualizar', ${u.id})">Visualizar</button>
-                <button class="btn btn-sm btn-warning btn-acao" onclick="abrirModalUsuario('editar', ${u.id})">Alterar</button>
-                <button class="btn btn-sm btn-danger btn-acao" onclick="excluirUsuario(${u.id})">Excluir</button>
+                <button class="btn btn-sm btn-info text-white btn-acao" onclick="abrirModalUsuario('visualizar', ${u.cod})">Visualizar</button>
+                <button class="btn btn-sm btn-warning btn-acao" onclick="abrirModalUsuario('editar', ${u.cod})">Alterar</button>
+                <button class="btn btn-sm btn-danger btn-acao" onclick="excluirUsuario(${u.cod})">Excluir</button>
             </td>
         </tr>
     `).join("");
 }
 
 function abrirModalUsuario(modo, id = null) {
-    const usuario = id ? (cacheUsuarios.find(u => u.id === id) || {}) : {};
+    const usuario = id ? (cacheUsuarios.find(u => u.cod === id) || {}) : {};
     const somenteLeitura = modo === "visualizar" ? "disabled" : "";
     const codigoDisabled = modo !== "novo" ? "disabled" : "";
     const titulo = modo === "novo" ? "Novo Usuário" : modo === "editar" ? "Alterar Usuário" : "Visualizar Usuário";
@@ -178,10 +178,10 @@ function abrirModalUsuario(modo, id = null) {
                     </div>
                     <form id="formUsuario">
                         <div class="modal-body">
-                            <input type="hidden" id="usuarioId" value="${usuario.id || ""}">
+                            <input type="hidden" id="usuarioId" value="${usuario.cod || ""}">
                             <div class="mb-3">
                                 <label class="form-label">Código (4 dígitos)*</label>
-                                <input type="number" max="9999" class="form-control" id="usuarioCodigo" value="${usuario.codigo || ""}" ${codigoDisabled} required>
+                                <input type="number" max="9999" class="form-control" id="usuarioCodigo" value="${usuario.cod || ""}" ${codigoDisabled} required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Nome*</label>
@@ -223,7 +223,7 @@ function abrirModalUsuario(modo, id = null) {
             e.preventDefault();
             const userId = document.getElementById("usuarioId").value;
             const payload = {
-                codigo: parseInt(document.getElementById("usuarioCodigo").value),
+                cod: parseInt(document.getElementById("usuarioCodigo").value),
                 nome: document.getElementById("usuarioNome").value,
                 tipo: document.getElementById("usuarioTipo").value,
                 email: document.getElementById("usuarioEmail").value,
@@ -231,7 +231,7 @@ function abrirModalUsuario(modo, id = null) {
             };
 
             if (userId) {
-                await api.put(`/usuarios/${userId}`, payload);
+                await api.put(`/usuarios`, payload);
                 mostrarAlerta("Usuário atualizado com sucesso!");
             } else {
                 await api.post("/usuarios", payload);
@@ -304,21 +304,21 @@ async function carregarListaTipos() {
 
     tbody.innerHTML = cacheTiposItem.map(t => `
         <tr>
-            <td><strong>${t.codigo}</strong></td>
+            <td><strong>${t.cod}</strong></td>
             <td>${t.descricao}</td>
             <td>${t.cozinha ? '<span class="badge bg-danger">Sim</span>' : '<span class="badge bg-secondary">Não</span>'}</td>
             <td>${t.gorjeta}%</td>
             <td>
-                <button class="btn btn-sm btn-info text-white btn-acao" onclick="abrirModalTipo('visualizar', ${t.id})">Visualizar</button>
-                <button class="btn btn-sm btn-warning btn-acao" onclick="abrirModalTipo('editar', ${t.id})">Alterar</button>
-                <button class="btn btn-sm btn-danger btn-acao" onclick="excluirTipo(${t.id})">Excluir</button>
+                <button class="btn btn-sm btn-info text-white btn-acao" onclick="abrirModalTipo('visualizar', ${t.cod})">Visualizar</button>
+                <button class="btn btn-sm btn-warning btn-acao" onclick="abrirModalTipo('editar', ${t.cod})">Alterar</button>
+                <button class="btn btn-sm btn-danger btn-acao" onclick="excluirTipo(${t.cod})">Excluir</button>
             </td>
         </tr>
     `).join("");
 }
 
 function abrirModalTipo(modo, id = null) {
-    const tipo = id ? (cacheTiposItem.find(t => t.id === id) || {}) : {};
+    const tipo = id ? (cacheTiposItem.find(t => t.cod === id) || {}) : {};
     const somenteLeitura = modo === "visualizar" ? "disabled" : "";
     const codigoDisabled = modo !== "novo" ? "disabled" : "";
     const titulo = modo === "novo" ? "Novo Tipo de Item" : modo === "editar" ? "Alterar Tipo de Item" : "Visualizar Tipo de Item";
@@ -333,10 +333,10 @@ function abrirModalTipo(modo, id = null) {
                     </div>
                     <form id="formTipo">
                         <div class="modal-body">
-                            <input type="hidden" id="tipoId" value="${tipo.id || ""}">
+                            <input type="hidden" id="tipoId" value="${tipo.cod || ""}">
                             <div class="mb-3">
                                 <label class="form-label">Código (4 dígitos)*</label>
-                                <input type="number" max="9999" class="form-control" id="tipoCodigo" value="${tipo.codigo || ""}" ${codigoDisabled} required>
+                                <input type="number" max="9999" class="form-control" id="tipoCodigo" value="${tipo.cod || ""}" ${codigoDisabled} required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Descrição*</label>
@@ -372,14 +372,14 @@ function abrirModalTipo(modo, id = null) {
             e.preventDefault();
             const tipoId = document.getElementById("tipoId").value;
             const payload = {
-                codigo: parseInt(document.getElementById("tipoCodigo").value),
+                cod: parseInt(document.getElementById("tipoCodigo").value),
                 descricao: document.getElementById("tipoDescricao").value,
                 gorjeta: parseFloat(document.getElementById("tipoGorjeta").value),
                 cozinha: document.getElementById("tipoCozinha").value === "true"
             };
 
             if (tipoId) {
-                await api.put(`/tipos-item/${tipoId}`, payload);
+                await api.put(`/tipos-item`, payload);
                 mostrarAlerta("Tipo atualizado com sucesso!");
             } else {
                 await api.post("/tipos-item", payload);
@@ -401,8 +401,8 @@ async function excluirTipo(id) {
 // 4. GESTÃO DE ITENS DO CARDÁPIO (UC2)
 
 async function renderTelaCardapio() {
-    cacheTiposItem = await api.get("/tipos-item") || [];
-    const optionsTipos = cacheTiposItem.map(t => `<option value="${t.id}">${t.descricao}</option>`).join("");
+    cacheTiposItem = await api.get("/tipos-item/all") || [];
+    const optionsTipos = cacheTiposItem.map(t => `<option value="${t.cod}">${t.descricao} (${t.cod})</option>`).join("");
 
     document.getElementById("appContent").innerHTML = `
         <div class="card shadow-sm mb-4">
@@ -457,39 +457,43 @@ async function carregarListaCardapio() {
     const codigo = document.getElementById("buscaItemCodigo")?.value || "";
     const desc = document.getElementById("buscaItemDescricao")?.value || "";
     const tipoId = document.getElementById("buscaItemTipo")?.value || "";
-
-    cacheItensCardapio = await api.get(`/cardapio?codigo=${codigo}&descricao=${encodeURIComponent(desc)}&tipoId=${tipoId}`) || [];
+    console.log(codigo);
+    console.log(desc);
+    console.log(tipoId);
+    cacheItensCardapio = await api.get(`/cardapio?cod=${codigo}&descricao=${encodeURIComponent(desc)}&tipo_cod=${tipoId}`) || [];
+    console.log(cacheItensCardapio.length);
     const tbody = document.getElementById("tabelaCardapioBody");
 
     if (cacheItensCardapio.length === 0) {
+        
         tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Nenhum item encontrado.</td></tr>`;
         return;
     }
 
     tbody.innerHTML = cacheItensCardapio.map(item => `
         <tr>
-            <td><strong>${item.codigo}</strong></td>
+            <td><strong>${item.cod}</strong></td>
             <td>${item.descricao}</td>
             <td>${item.tipoItem?.descricao || "-"}</td>
             <td>R$ ${Number(item.valor).toFixed(2)}</td>
             <td>${item.tipoItem?.gorjeta ?? 0}%</td>
             <td>
-                <button class="btn btn-sm btn-info text-white btn-acao" onclick="abrirModalItemCardapio('visualizar', ${item.id})">Visualizar</button>
-                <button class="btn btn-sm btn-warning btn-acao" onclick="abrirModalItemCardapio('editar', ${item.id})">Alterar</button>
-                <button class="btn btn-sm btn-danger btn-acao" onclick="excluirItemCardapio(${item.id})">Excluir</button>
+                <button class="btn btn-sm btn-info text-white btn-acao" onclick="abrirModalItemCardapio('visualizar', ${item.cod})">Visualizar</button>
+                <button class="btn btn-sm btn-warning btn-acao" onclick="abrirModalItemCardapio('editar', ${item.cod})">Alterar</button>
+                <button class="btn btn-sm btn-danger btn-acao" onclick="excluirItemCardapio(${item.cod})">Excluir</button>
             </td>
         </tr>
     `).join("");
 }
 
 function abrirModalItemCardapio(modo, id = null) {
-    const item = id ? (cacheItensCardapio.find(i => i.id === id) || {}) : {};
+    const item = id ? (cacheItensCardapio.find(i => i.cod === id) || {}) : {};
     const somenteLeitura = modo === "visualizar" ? "disabled" : "";
     const codigoDisabled = modo !== "novo" ? "disabled" : "";
     const titulo = modo === "novo" ? "Novo Item do Cardápio" : modo === "editar" ? "Alterar Item" : "Visualizar Item";
 
     const optionsTipos = cacheTiposItem.map(t => 
-        `<option value="${t.id}" data-gorjeta="${t.gorjeta}" ${item.tipoItem?.id === t.id ? "selected" : ""}>${t.descricao}</option>`
+        `<option value="${t.cod}" data-gorjeta="${t.gorjeta}" ${item.tipoItem?.cod === t.cod ? "selected" : ""}>${t.descricao}</option>`
     ).join("");
 
     const gorjetaInicial = item.tipoItem?.gorjeta ?? (cacheTiposItem[0]?.gorjeta || 0);
@@ -504,10 +508,10 @@ function abrirModalItemCardapio(modo, id = null) {
                     </div>
                     <form id="formItemCardapio">
                         <div class="modal-body">
-                            <input type="hidden" id="itemId" value="${item.id || ""}">
+                            <input type="hidden" id="itemId" value="${item.cod || ""}">
                             <div class="mb-3">
                                 <label class="form-label">Código (4 dígitos)*</label>
-                                <input type="number" max="9999" class="form-control" id="itemCodigo" value="${item.codigo || ""}" ${codigoDisabled} required>
+                                <input type="number" max="9999" class="form-control" id="itemCodigo" value="${item.cod || ""}" ${codigoDisabled} required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Descrição*</label>
@@ -546,14 +550,17 @@ function abrirModalItemCardapio(modo, id = null) {
             e.preventDefault();
             const itemId = document.getElementById("itemId").value;
             const payload = {
-                codigo: parseInt(document.getElementById("itemCodigo").value),
-                descricao: document.getElementById("itemDescricao").value,
-                tipoItemId: parseInt(document.getElementById("itemTipoSelect").value),
-                valor: parseFloat(document.getElementById("itemValor").value)
+                itemDeCardapio:{
+                    cod: parseInt(document.getElementById("itemCodigo").value),
+                    descricao: document.getElementById("itemDescricao").value,
+                    valor: parseFloat(document.getElementById("itemValor").value),
+                },
+                cod_tipoDeItem: parseInt(document.getElementById("itemTipoSelect").value)
+                
             };
 
             if (itemId) {
-                await api.put(`/cardapio/${itemId}`, payload);
+                await api.put(`/cardapio`, payload);
                 mostrarAlerta("Item atualizado com sucesso!");
             } else {
                 await api.post("/cardapio", payload);

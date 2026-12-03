@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:8080/api";
+const API_BASE_URL = "http://localhost:8080";
 
 async function apiRequest(endpoint, method = "GET", body = null) {
     const options = {

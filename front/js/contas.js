@@ -68,7 +68,7 @@ async function carregarListaContas() {
     const nome = document.getElementById("buscaContaNome")?.value || "";
     const aberta = document.getElementById("buscaContaAberta")?.value || "";
 
-    cacheContas = await api.get(`/contas?numero=${numero}&cpf=${encodeURIComponent(cpf)}&nome=${encodeURIComponent(nome)}&aberta=${aberta}`) || [];
+    cacheContas = await api.get(`/contas?num=${numero}&cpf=${encodeURIComponent(cpf)}&nome=${encodeURIComponent(nome)}&status=${aberta}`) || [];
     const tbody = document.getElementById("tabelaContasBody");
 
     if (cacheContas.length === 0) {
@@ -77,20 +77,20 @@ async function carregarListaContas() {
     }
 
     tbody.innerHTML = cacheContas.map(c => {
-        const isAberta = c.status === "ABERTA";
+        const isAberta = c.status === true;
         return `
             <tr>
                 <td>${c.cliente?.cpf || "-"}</td>
                 <td>${c.cliente?.nome || "-"}</td>
                 <td>${c.cliente?.celular || "-"}</td>
-                <td><strong>${c.numero}</strong></td>
+                <td><strong>${c.num}</strong></td>
                 <td>${isAberta ? '<span class="badge bg-success">Sim</span>' : '<span class="badge bg-secondary">Não</span>'}</td>
                 <td>
-                    <button class="btn btn-sm btn-info text-white btn-acao" onclick="abrirModalConta('visualizar', ${c.id})">Visualizar</button>
-                    <button class="btn btn-sm btn-warning btn-acao" onclick="abrirModalConta('editar', ${c.id})" ${!isAberta ? "disabled" : ""}>Alterar</button>
-                    <button class="btn btn-sm btn-danger btn-acao" onclick="excluirConta(${c.id})" ${!isAberta ? "disabled" : ""}>Excluir</button>
-                    <button class="btn btn-sm btn-primary btn-acao" onclick="navegarPara('lancar-item', ${c.id})" ${!isAberta ? "disabled" : ""}>Lançar Item</button>
-                    <button class="btn btn-sm btn-dark btn-acao" onclick="navegarPara('fechar-conta', ${c.id})" ${!isAberta ? "disabled" : ""}>Fechar Conta</button>
+                    <button class="btn btn-sm btn-info text-white btn-acao" onclick="abrirModalConta('visualizar', ${c.num})">Visualizar</button>
+                    <button class="btn btn-sm btn-warning btn-acao" onclick="abrirModalConta('editar', ${c.num})" ${!isAberta ? "disabled" : ""}>Alterar</button>
+                    <button class="btn btn-sm btn-danger btn-acao" onclick="excluirConta(${c.num})" ${!isAberta ? "disabled" : ""}>Excluir</button>
+                    <button class="btn btn-sm btn-primary btn-acao" onclick="navegarPara('lancar-item', ${c.num})" ${!isAberta ? "disabled" : ""}>Lançar Item</button>
+                    <button class="btn btn-sm btn-dark btn-acao" onclick="navegarPara('fechar-conta', ${c.num})" ${!isAberta ? "disabled" : ""}>Fechar Conta</button>
                 </td>
             </tr>
         `;
@@ -101,7 +101,7 @@ async function carregarListaContas() {
 // 2. MODAL DE NOVA CONTA / ALTERAÇÃO / VISUALIZAÇÃO
 // =========================================================================
 function abrirModalConta(modo, id = null) {
-    const conta = id ? (cacheContas.find(c => c.id === id) || {}) : {};
+    const conta = id ? (cacheContas.find(c => c.num === id) || {}) : {};
     const cliente = conta.cliente || {};
 
     const somenteLeitura = modo === "visualizar" ? "disabled" : "";
@@ -122,7 +122,7 @@ function abrirModalConta(modo, id = null) {
                     </div>
                     <form id="formConta">
                         <div class="modal-body">
-                            <input type="hidden" id="contaId" value="${conta.id || ""}">
+                            <input type="hidden" id="contaId" value="${conta.num || ""}">
                             <div class="row g-3">
                                 <div class="col-md-4">
                                     <label class="form-label">CPF*</label>
@@ -155,12 +155,12 @@ function abrirModalConta(modo, id = null) {
                                 <div class="col-md-6">
                                     <label class="form-label">Data*</label>
                                     <input type="date" class="form-control" id="contaData" 
-                                        value="${conta.dataAbertura || hoje}" ${dataHoraDisabled} required>
+                                        value="${conta.data_abertura || hoje}" ${dataHoraDisabled} required>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label">Hora*</label>
                                     <input type="time" class="form-control" id="contaHora" 
-                                        value="${conta.horaAbertura || agora}" ${dataHoraDisabled} required>
+                                        value="${conta.hora_abertura || agora}" ${dataHoraDisabled} required>
                                 </div>
 
                                 ${modo !== "visualizar" ? `

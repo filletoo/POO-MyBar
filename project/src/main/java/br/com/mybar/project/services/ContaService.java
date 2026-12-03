@@ -1,6 +1,7 @@
 package br.com.mybar.project.services;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
@@ -24,7 +25,11 @@ public class ContaService {
 	public List<Conta> buscar(Integer num, String cpf, String nome, Boolean status) {
 		return repository.buscar(num, cpf, nome, status);
 	}
-
+	
+	public Optional<Conta> findById(Integer id) {
+		return repository.findById(id);
+	}
+	
 	public Conta criar(Conta conta) {
 		return repository.save(conta);
 	}

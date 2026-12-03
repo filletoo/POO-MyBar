@@ -30,11 +30,17 @@ public class ItemDaConta {
 	
 	//@NotBlank(message = "O nome é obrigatório")
 	//@Size(min = 3, message = "O nome deve ter no mínimo 3 caracteres")
-	@Column(name = "status", nullable = false)
+	@Column(name = "status")
 	private String status;
 	
 	@Column(name = "quant", nullable = false)
 	private Integer quant;
+	
+	@Column(name = "descricao", nullable = false)
+	private String descricao;
+	
+	@Column(name = "valor_especial")
+	private float valor_especial;
 	
 	//@Email(message = "Insira um email válido")
 	//@NotBlank(message = "O email é obrigatório")
@@ -45,32 +51,32 @@ public class ItemDaConta {
 	@Column(name = "hora_solicitacao", nullable = false)
 	private LocalTime hora_solicitacao;
 	
-	@Column(name = "data_receb_cozinha", nullable = false)
+	@Column(name = "data_receb_cozinha")
 	private LocalDate data_receb_cozinha;
 	
 	//@NotBlank(message = "A senha é obrigatória")
-	@Column(name = "hora_receb_cozinha", nullable = false)
+	@Column(name = "hora_receb_cozinha")
 	private LocalTime hora_receb_cozinha;
 	
-	@Column(name = "data_entrega_cozinha", nullable = false)
+	@Column(name = "data_entrega_cozinha")
 	private LocalDate data_entrega_cozinha;
 	
 	//@NotBlank(message = "A senha é obrigatória")
-	@Column(name = "hora_entrega_cozinha", nullable = false)
+	@Column(name = "hora_entrega_cozinha")
 	private LocalTime hora_entrega_cozinha;
 	
-	@Column(name = "data_receb_bar", nullable = false)
+	@Column(name = "data_receb_bar")
 	private LocalDate data_receb_bar;
 	
 	//@NotBlank(message = "A senha é obrigatória")
-	@Column(name = "hora_receb_bar", nullable = false)
+	@Column(name = "hora_receb_bar")
 	private LocalTime hora_receb_bar;
 	
-	@Column(name = "data_entrega_bar", nullable = false)
+	@Column(name = "data_entrega_bar")
 	private LocalDate data_entrega_bar;
 	
 	//@NotBlank(message = "A senha é obrigatória")
-	@Column(name = "hora_entrega_bar", nullable = false)
+	@Column(name = "hora_entrega_bar")
 	private LocalTime hora_entrega_bar;
 	
 	@ManyToOne

@@ -11,8 +11,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.mybar.project.models.Conta;
 import br.com.mybar.project.models.Usuario;
 import br.com.mybar.project.services.UsuarioService;
 
@@ -32,18 +34,42 @@ public class UsuarioController{
 		return ResponseEntity.status(200).body(usuarioService.listar());
 	}
 	
-	@GetMapping("/{nome}")
-	public ResponseEntity<List<Usuario>> buscaPorNome(@PathVariable String nome) {
-		return ResponseEntity.status(200).body(usuarioService.buscaPorNome(nome));
+	@GetMapping("/{cod}")
+	public ResponseEntity<Usuario> buscaPorNome(@PathVariable Integer cod) {
+		return ResponseEntity.status(200).body(usuarioService.findByCod(cod).orElseThrow());
 	}
-
+	
+	@GetMapping("/buscar")
+	public List<Usuario> buscar(
+		    @RequestParam(required = false) String nome,
+		    @RequestParam(required = false) Integer cod
+		    ) {
+		    return usuarioService.buscar(cod, nome);
+			}
+	
 	@PostMapping
 	public ResponseEntity<Usuario> criar(@RequestBody Usuario usuario) {
+		if (!(usuarioService.findByCod(usuario.getCod()).isEmpty())) return null;
+		
 		return ResponseEntity.status(201).body(usuarioService.criar(usuario));
+	}
+	
+	@PostMapping("/verificar-usuario")
+	public Boolean checkUsuario(@RequestBody Usuario usuario) {
+		List<Usuario> listTemp = usuarioService.buscaPorNome(usuario.getNome());
+		if (listTemp.size() == 0) return false;
+		else {
+			Usuario temp = listTemp.getFirst();
+		
+			return temp.checkUsuario(usuario);
+		}
+		
 	}
 	
 	@PutMapping
 	public ResponseEntity<Usuario> editar(@RequestBody Usuario usuario) {
+		if ((usuarioService.findByCod(usuario.getCod()).isEmpty())) return null;
+		
 		return ResponseEntity.status(200).body(usuarioService.editar(usuario));
 	}
 	

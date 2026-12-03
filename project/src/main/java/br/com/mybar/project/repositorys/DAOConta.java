@@ -14,13 +14,14 @@ public interface DAOConta extends JpaRepository<Conta, Integer>{
 		    SELECT c FROM Conta c
 		    WHERE (:num IS NULL OR c.num = :num)
 		    AND (:cpf IS NULL OR c.cliente.cpf = :cpf)
-		    AND (:nome IS NULL OR c.cliente.nome LIKE %:nome%)
+		    AND (:nome IS NULL OR LOWER(c.cliente.nome) LIKE LOWER(CONCAT('%', :nome, '%')))
 		    AND (:status IS NULL OR c.status = :status)
 		""")
-	List<Conta> buscar(
+	public List<Conta> buscar(
 		    @Param("num") Integer num,
 		    @Param("cpf") String cpf,
 		    @Param("nome") String nome,
 		    @Param("status") Boolean aberta
 	);
+	
 }

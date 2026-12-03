@@ -1,5 +1,7 @@
 package br.com.mybar.project.models;
 
+import java.util.List;
+
 import br.com.mybar.project.models.Usuario;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -37,5 +39,17 @@ public class Usuario {
 	//@NotBlank(message = "O telefone é obrigatório")
 	@Column(name = "tipo", columnDefinition = "TEXT", nullable = false)
 	private String tipo;
+	
+	public Boolean checkSenha(String senha) {
+		return senha.equals(this.senha);
+	}
+	
+	public Boolean checkUsuario(Usuario usuario) {
+		//checka se é o tipo de usuario desejado
+		if (!(this.getTipo().equals(usuario.getTipo()))) return false;
 		
+		//checka a senha
+		return this.checkSenha(usuario.getSenha());
+		
+	}
 }

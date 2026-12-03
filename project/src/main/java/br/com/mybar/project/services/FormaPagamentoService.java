@@ -1,6 +1,7 @@
 package br.com.mybar.project.services;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
@@ -19,7 +20,7 @@ public class FormaPagamentoService {
 	public List<FormaPagamento> listar() {
 		return repository.findAll();
 	}
-
+	
 	public FormaPagamento criar(FormaPagamento formaPagamento) {
 		return repository.save(formaPagamento);
 	}
@@ -31,6 +32,10 @@ public class FormaPagamentoService {
 	public Boolean excluir(Integer id) {
 		repository.deleteById(id);
 		return true;
+	}
+
+	public Optional<FormaPagamento> findById(Integer id) {
+		return repository.findById(id);
 	}
 
 }

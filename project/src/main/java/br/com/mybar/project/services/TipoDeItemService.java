@@ -1,6 +1,7 @@
 package br.com.mybar.project.services;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
@@ -22,6 +23,10 @@ public class TipoDeItemService {
 	
 	public List<TipoDeItem> listar() {
 		return repository.findAll();
+	}
+	
+	public Optional<TipoDeItem> findById(Integer id) {
+		return repository.findById(id);
 	}
 
 	public TipoDeItem criar(TipoDeItem tipoDeItem) {
