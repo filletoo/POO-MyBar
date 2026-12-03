@@ -68,7 +68,7 @@ async function carregarListaContas() {
     const nome = document.getElementById("buscaContaNome")?.value || "";
     const aberta = document.getElementById("buscaContaAberta")?.value || "";
 
-    cacheContas = await api.get(`/contas?numero=${numero}&cpf=${encodeURIComponent(cpf)}&nome=${encodeURIComponent(nome)}&aberta=${aberta}`) || [];
+    cacheContas = await api.get(`/contas?num=${numero}&cpf=${encodeURIComponent(cpf)}&nome=${encodeURIComponent(nome)}&status=${aberta}`) || [];
     const tbody = document.getElementById("tabelaContasBody");
 
     if (cacheContas.length === 0) {
@@ -77,20 +77,20 @@ async function carregarListaContas() {
     }
 
     tbody.innerHTML = cacheContas.map(c => {
-        const isAberta = c.status === "ABERTA";
+        const isAberta = c.status === true;
         return `
             <tr>
                 <td>${c.cliente?.cpf || "-"}</td>
                 <td>${c.cliente?.nome || "-"}</td>
                 <td>${c.cliente?.celular || "-"}</td>
-                <td><strong>${c.numero}</strong></td>
+                <td><strong>${c.num}</strong></td>
                 <td>${isAberta ? '<span class="badge bg-success">Sim</span>' : '<span class="badge bg-secondary">Não</span>'}</td>
                 <td>
-                    <button class="btn btn-sm btn-info text-white btn-acao" onclick="abrirModalConta('visualizar', ${c.id})">Visualizar</button>
-                    <button class="btn btn-sm btn-warning btn-acao" onclick="abrirModalConta('editar', ${c.id})" ${!isAberta ? "disabled" : ""}>Alterar</button>
-                    <button class="btn btn-sm btn-danger btn-acao" onclick="excluirConta(${c.id})" ${!isAberta ? "disabled" : ""}>Excluir</button>
-                    <button class="btn btn-sm btn-primary btn-acao" onclick="navegarPara('lancar-item', ${c.id})" ${!isAberta ? "disabled" : ""}>Lançar Item</button>
-                    <button class="btn btn-sm btn-dark btn-acao" onclick="navegarPara('fechar-conta', ${c.id})" ${!isAberta ? "disabled" : ""}>Fechar Conta</button>
+                    <button class="btn btn-sm btn-info text-white btn-acao" onclick="abrirModalConta('visualizar', ${c.num})">Visualizar</button>
+                    <button class="btn btn-sm btn-warning btn-acao" onclick="abrirModalConta('editar', ${c.num})" ${!isAberta ? "disabled" : ""}>Alterar</button>
+                    <button class="btn btn-sm btn-danger btn-acao" onclick="excluirConta(${c.num})" ${!isAberta ? "disabled" : ""}>Excluir</button>
+                    <button class="btn btn-sm btn-primary btn-acao" onclick="navegarPara('lancar-item', ${c.num})" ${!isAberta ? "disabled" : ""}>Lançar Item</button>
+                    <button class="btn btn-sm btn-dark btn-acao" onclick="navegarPara('fechar-conta', ${c.num})" ${!isAberta ? "disabled" : ""}>Fechar Conta</button>
                 </td>
             </tr>
         `;
@@ -101,7 +101,7 @@ async function carregarListaContas() {
 // 2. MODAL DE NOVA CONTA / ALTERAÇÃO / VISUALIZAÇÃO
 // =========================================================================
 function abrirModalConta(modo, id = null) {
-    const conta = id ? (cacheContas.find(c => c.id === id) || {}) : {};
+    const conta = id ? (cacheContas.find(c => c.num === id) || {}) : {};
     const cliente = conta.cliente || {};
 
     const somenteLeitura = modo === "visualizar" ? "disabled" : "";
@@ -122,7 +122,7 @@ function abrirModalConta(modo, id = null) {
                     </div>
                     <form id="formConta">
                         <div class="modal-body">
-                            <input type="hidden" id="contaId" value="${conta.id || ""}">
+                            <input type="hidden" id="contaId" value="${conta.num || ""}">
                             <div class="row g-3">
                                 <div class="col-md-4">
                                     <label class="form-label">CPF*</label>
@@ -150,17 +150,17 @@ function abrirModalConta(modo, id = null) {
                                 <div class="col-md-4">
                                     <label class="form-label">Número da Conta*</label>
                                     <input type="number" min="1" max="9999" class="form-control" id="contaNumero" 
-                                        value="${conta.numero || ""}" ${somenteLeitura} required>
+                                        value="${conta.num || ""}" ${somenteLeitura} required>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label">Data*</label>
                                     <input type="date" class="form-control" id="contaData" 
-                                        value="${conta.dataAbertura || hoje}" ${dataHoraDisabled} required>
+                                        value="${conta.data_abertura || hoje}" ${dataHoraDisabled} required>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label">Hora*</label>
                                     <input type="time" class="form-control" id="contaHora" 
-                                        value="${conta.horaAbertura || agora}" ${dataHoraDisabled} required>
+                                        value="${conta.hora_abertura || agora}" ${dataHoraDisabled} required>
                                 </div>
 
                                 ${modo !== "visualizar" ? `
@@ -194,19 +194,25 @@ function abrirModalConta(modo, id = null) {
             e.preventDefault();
             const contaId = document.getElementById("contaId").value;
             const payload = {
-                cpf: document.getElementById("contaCpf").value,
-                nome: document.getElementById("contaNome").value,
-                celular: document.getElementById("contaCelular").value,
-                sexo: document.getElementById("contaSexo").value,
-                numero: parseInt(document.getElementById("contaNumero").value),
-                dataAbertura: document.getElementById("contaData").value,
-                horaAbertura: document.getElementById("contaHora").value,
-                codigoGarcom: parseInt(document.getElementById("contaCodigoGarcom").value),
-                senhaGarcom: document.getElementById("contaSenhaGarcom").value
+                cliente:{
+                    cpf: document.getElementById("contaCpf").value,
+                    nome: document.getElementById("contaNome").value,
+                    celular: document.getElementById("contaCelular").value,
+                    sexo: document.getElementById("contaSexo").value,
+                },
+                conta:{
+                    numero: parseInt(document.getElementById("contaNumero").value),
+                    dataAbertura: document.getElementById("contaData").value,
+                    horaAbertura: document.getElementById("contaHora").value,
+                },
+                garcom: {
+                    codigoGarcom: parseInt(document.getElementById("contaCodigoGarcom").value),
+                    senhaGarcom: document.getElementById("contaSenhaGarcom").value
+                }
             };
 
             if (contaId) {
-                await api.put(`/contas/${contaId}`, payload);
+                await api.put(`/contas`, payload);
                 mostrarAlerta("Conta alterada com sucesso!");
             } else {
                 await api.post("/contas", payload);
@@ -251,7 +257,7 @@ async function renderTelaLancarItem(contaId) {
     itemCardapioSelecionado = null;
 
     const datalistOptions = cardapio.map(i => 
-        `<option value="${i.codigo}">${i.descricao} - R$ ${Number(i.valor).toFixed(2)}</option>`
+        `<option value="${i.cod}">${i.descricao} - R$ ${Number(i.valor).toFixed(2)}</option>`
     ).join("");
 
     document.getElementById("appContent").innerHTML = `
@@ -269,7 +275,7 @@ async function renderTelaLancarItem(contaId) {
                 <div class="row g-3 mb-3 pb-3 border-bottom">
                     <div class="col-md-2">
                         <label class="form-label">Número*</label>
-                        <input type="text" class="form-control bg-light" value="${conta.numero}" readonly>
+                        <input type="text" class="form-control bg-light" value="${conta.num}" readonly>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label">CPF*</label>
@@ -377,7 +383,7 @@ async function buscarItemCardapioPorCodigo() {
     const codigo = document.getElementById("lancCodigoItem").value;
     if (!codigo) return;
     try {
-        const item = await api.get(`/cardapio/codigo/${codigo}`);
+        const item = await api.get(`/cardapio?cod=${codigo}`);
         itemCardapioSelecionado = item;
         document.getElementById("lancDescricaoItem").value = item.descricao;
         document.getElementById("lancValorUnitario").value = `R$ ${Number(item.valor).toFixed(2)}`;
@@ -399,13 +405,13 @@ function renderTabelaItensDaConta(conta) {
 
     tbody.innerHTML = itens.map(ic => `
         <tr>
-            <td><strong>${ic.itemCardapio?.codigo || "-"}</strong></td>
-            <td>${ic.itemCardapio?.descricao || "-"}</td>
-            <td>${ic.quantidade}</td>
-            <td>R$ ${Number(ic.itemCardapio?.valor || 0).toFixed(2)}</td>
+            <td><strong>${ic.itemDeCardapio?.codigo || "-"}</strong></td>
+            <td>${ic.itemDeCardapio?.descricao || "-"}</td>
+            <td>${ic.quant}</td>
+            <td>R$ ${Number(ic.itemDeCardapio?.valor || 0).toFixed(2)}</td>
             <td><span class="badge bg-info text-dark">${ic.status || "SOLICITADO"}</span></td>
             <td>
-                <button class="btn btn-sm btn-danger" onclick="abrirModalExclusaoItem(${conta.id}, ${ic.id})">
+                <button class="btn btn-sm btn-danger" onclick="abrirModalExclusaoItem(${conta.num}, ${ic.id})">
                     Excluir
                 </button>
             </td>
