@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
+import br.com.mybar.project.models.Conta;
 import br.com.mybar.project.models.Usuario;
 import br.com.mybar.project.repositorys.DAOUsuario;
 
@@ -40,6 +41,10 @@ public class UsuarioService {
 	
 	public List<Usuario> buscaPorNome(String nome) {
 		return repository.findByNome(nome);
+	}
+
+	public List<Usuario> buscar(Integer cod, String nome) {
+		return repository.buscar(cod, nome);
 	}
 
 }

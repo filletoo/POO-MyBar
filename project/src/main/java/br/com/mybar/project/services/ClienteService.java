@@ -1,6 +1,7 @@
 package br.com.mybar.project.services;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
@@ -19,7 +20,11 @@ public class ClienteService {
 	public List<Cliente> listar() {
 		return repository.findAll();
 	}
-
+	
+	public Optional<Cliente> findByCpf(String cpf) {
+		return repository.findById(cpf);
+	}
+	
 	public Cliente criar(Cliente cliente) {
 		return repository.save(cliente);
 	}

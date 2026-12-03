@@ -14,7 +14,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.mybar.project.models.FormaPagamento;
+import br.com.mybar.project.models.ItemDaConta;
+import br.com.mybar.project.services.ContaService;
 import br.com.mybar.project.services.FormaPagamentoService;
+import br.com.mybar.project.services.UsuarioService;
 
 @RestController
 @CrossOrigin("*")
@@ -22,9 +25,14 @@ import br.com.mybar.project.services.FormaPagamentoService;
 public class FormaPagamentoController{
 	
 	private FormaPagamentoService formaPagamentoService;
+	private UsuarioService usuarioService;
+	private ContaService contaService;
 	
-	public FormaPagamentoController(FormaPagamentoService formaPagamentoService) {
+	public FormaPagamentoController(FormaPagamentoService formaPagamentoService, UsuarioService usuarioService,
+					ContaService contaService) {
 		this.formaPagamentoService = formaPagamentoService;
+		this.usuarioService = usuarioService;
+		this.contaService = contaService;
 	}
 	
 	@GetMapping
@@ -32,18 +40,27 @@ public class FormaPagamentoController{
 		return ResponseEntity.status(200).body(formaPagamentoService.listar());
 	}
 	
-	/*@GetMapping
-	public ResponseEntity<List<FormaPagamento>> findById(Integer id) {
+	/*@GetMapping("/{conta_num}")
+	public ResponseEntity<List<FormaPagamento>> findByConta(Integer num) {
 		return ResponseEntity.status(200).body(formaPagamentoService.listar());
-	}
-
+	}*/
+	
+	//tem que colocar pra receber o garcom depois
 	@PostMapping
 	public ResponseEntity<FormaPagamento> criar(@RequestBody FormaPagamento formaPagamento) {
+		//checa se existe a conta
+		if (contaService.findById(formaPagamento.getConta().getNum()).isEmpty()) return null;
 		return ResponseEntity.status(201).body(formaPagamentoService.criar(formaPagamento));
 	}
 	
-	@PutMapping
-	public ResponseEntity<FormaPagamento> editar(@RequestBody FormaPagamento formaPagamento) {
+	@PutMapping("/{id}")
+	public ResponseEntity<FormaPagamento> editar(@PathVariable Integer id, @RequestBody FormaPagamento formaPagamento) {
+		//checa se o id existe
+		if (formaPagamentoService.findById(id).isEmpty()) return null;
+		formaPagamento.setId(id);
+		
+		//checa se a conta existe
+		contaService.findById(formaPagamento.getConta().getNum()).orElseThrow();
 		return ResponseEntity.status(200).body(formaPagamentoService.editar(formaPagamento));
 	}
 	
@@ -53,18 +70,4 @@ public class FormaPagamentoController{
 		return ResponseEntity.status(204).build();
 	}
 	
-	
-	/*@ResponseStatus(HttpStatus.BAD_REQUEST)
-	@ExceptionHandler(MethodArgumentNotValidException.class)
-	public Map<String, String> handleValidationException(MethodArgumentNotValidException ex){
-		Map<String, String> errors = new HashMap<>();
-		
-		ex.getBindingResult().getAllErrors().forEach((error) -> {
-			String fieldName = ((FieldError) error).getField();
-			String errorMessage = error.getDefaultMessage();
-			errors.put(fieldName, errorMessage);
-		});
-		
-		return errors;
-	}*/
 }

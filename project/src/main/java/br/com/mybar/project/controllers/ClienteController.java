@@ -32,10 +32,10 @@ public class ClienteController{
 		return ResponseEntity.status(200).body(clienteService.listar());
 	}
 	
-	/*@GetMapping
-	public ResponseEntity<List<Cliente>> findById(Integer id) {
-		return ResponseEntity.status(200).body(clienteService.listar());
-	}*/
+	@GetMapping("/{cpf}")
+	public ResponseEntity<Cliente> findByCpf(@PathVariable String cpf) {
+		return ResponseEntity.status(200).body(clienteService.findByCpf(cpf).orElseThrow());
+	}
 
 	@PostMapping
 	public ResponseEntity<Cliente> criar(@RequestBody Cliente cliente) {
@@ -49,6 +49,11 @@ public class ClienteController{
 	
 	@DeleteMapping("/{cpf}")
 	public ResponseEntity<?> excluir(@PathVariable String cpf) {
+		Cliente cliente = clienteService.findByCpf(cpf).orElseThrow();
+		
+		//checa se tem conta associada
+		if (cliente.getContas().size() != 0) return null;
+		
 		clienteService.excluir(cpf);
 		return ResponseEntity.status(204).build();
 	}

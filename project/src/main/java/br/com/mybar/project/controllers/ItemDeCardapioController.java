@@ -11,60 +11,82 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.mybar.project.DTOs.ItemDeCardapioDto;
+import br.com.mybar.project.models.Conta;
+import br.com.mybar.project.models.ItemDaConta;
 import br.com.mybar.project.models.ItemDeCardapio;
+import br.com.mybar.project.models.TipoDeItem;
 import br.com.mybar.project.services.ItemDeCardapioService;
+import br.com.mybar.project.services.TipoDeItemService;
 
 @RestController
 @CrossOrigin("*")
-@RequestMapping("/itensDeCardapio")
+@RequestMapping("/cardapio")
 public class ItemDeCardapioController{
 	
 	private ItemDeCardapioService itemDeCardapioService;
+	private TipoDeItemService tipoDeItemService;
 	
-	public ItemDeCardapioController(ItemDeCardapioService itemDeCardapioService) {
+	public ItemDeCardapioController(ItemDeCardapioService itemDeCardapioService, TipoDeItemService tipoDeItemService) {
 		this.itemDeCardapioService = itemDeCardapioService;
+		this.tipoDeItemService = tipoDeItemService;
 	}
 	
 	@GetMapping
-	public ResponseEntity<List<ItemDeCardapio>> listar() {
-		return ResponseEntity.status(200).body(itemDeCardapioService.listar());
-	}
+	public List<ItemDeCardapio> buscar(
+		    @RequestParam(required = false) Integer cod,
+		    @RequestParam(required = false) String descricao,
+		    @RequestParam(required = false) Integer tipo_cod
+		    ) {
+			if (descricao.isEmpty()) descricao = null;
+		    return itemDeCardapioService.buscar(cod, descricao, tipo_cod);
+			}
 	
-	/*@GetMapping
-	public ResponseEntity<List<ItemDeCardapio>> findById(Integer id) {
-		return ResponseEntity.status(200).body(itemDeCardapioService.listar());
+	@GetMapping("/{id}")
+	public ResponseEntity<ItemDeCardapio> findById(Integer id) {
+		return ResponseEntity.status(200).body(itemDeCardapioService.findById(id).get());
 	}
 
 	@PostMapping
-	public ResponseEntity<ItemDeCardapio> criar(@RequestBody ItemDeCardapio itemDeCardapio) {
-		return ResponseEntity.status(201).body(itemDeCardapioService.criar(itemDeCardapio));
+	public ResponseEntity<ItemDeCardapio> criar(@RequestBody ItemDeCardapioDto item_) {
+		ItemDeCardapio item = item_.getItemDeCardapio();
+		Integer cod_tipoDeItem = item_.getCod_tipoDeItem();
+		
+		//verifica se ja nao existe
+		if (!(itemDeCardapioService.findById(item.getCod()).isEmpty())) return null;
+		System.out.println(cod_tipoDeItem);
+		TipoDeItem tipo = tipoDeItemService.findById(cod_tipoDeItem).orElseThrow();
+		item.setTipoItem(tipo);
+		
+		return ResponseEntity.status(201).body(itemDeCardapioService.criar(item));
 	}
 	
 	@PutMapping
-	public ResponseEntity<ItemDeCardapio> editar(@RequestBody ItemDeCardapio itemDeCardapio) {
-		return ResponseEntity.status(200).body(itemDeCardapioService.editar(itemDeCardapio));
+	public ResponseEntity<ItemDeCardapio> editar(@RequestBody ItemDeCardapioDto item_) {
+		ItemDeCardapio item = item_.getItemDeCardapio();
+		Integer cod_tipoDeItem = item_.getCod_tipoDeItem();
+		
+		//verifica se ja nao existe
+		if (itemDeCardapioService.findById(item.getCod()).isEmpty()) System.out.println("nao existe");
+		
+		TipoDeItem tipo = tipoDeItemService.findById(cod_tipoDeItem).orElseThrow();
+		item.setTipoItem(tipo);
+		
+		return ResponseEntity.status(201).body(itemDeCardapioService.editar(item));
 	}
 	
 	@DeleteMapping("/{id}")
 	public ResponseEntity<?> excluir(@PathVariable Integer id) {
+		ItemDeCardapio item = itemDeCardapioService.findById(id).orElseThrow();
+		
+		//verifica se nao ta associado com alguem
+		if (item.getItensDaConta().size() != 0) return null;
+		
 		itemDeCardapioService.excluir(id);
 		return ResponseEntity.status(204).build();
 	}
 	
-	
-	/*@ResponseStatus(HttpStatus.BAD_REQUEST)
-	@ExceptionHandler(MethodArgumentNotValidException.class)
-	public Map<String, String> handleValidationException(MethodArgumentNotValidException ex){
-		Map<String, String> errors = new HashMap<>();
-		
-		ex.getBindingResult().getAllErrors().forEach((error) -> {
-			String fieldName = ((FieldError) error).getField();
-			String errorMessage = error.getDefaultMessage();
-			errors.put(fieldName, errorMessage);
-		});
-		
-		return errors;
-	}*/
 }

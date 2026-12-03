@@ -1,6 +1,7 @@
 package br.com.mybar.project.controllers;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -15,12 +16,19 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.mybar.project.DTOs.ContaDto;
-import br.com.mybar.project.DTOs.PesquisaContaDto;
+import br.com.mybar.project.DTOs.PagamentosDto;
 import br.com.mybar.project.models.Cliente;
+import br.com.mybar.project.models.Configuracao;
 import br.com.mybar.project.models.Conta;
+import br.com.mybar.project.models.FormaPagamento;
+import br.com.mybar.project.models.ItemDaConta;
+import br.com.mybar.project.models.ItemDeCardapio;
 import br.com.mybar.project.models.Usuario;
 import br.com.mybar.project.services.ClienteService;
+import br.com.mybar.project.services.ConfiguracaoService;
 import br.com.mybar.project.services.ContaService;
+import br.com.mybar.project.services.FormaPagamentoService;
+import br.com.mybar.project.services.ItemDaContaService;
 import br.com.mybar.project.services.UsuarioService;
 
 @RestController
@@ -31,11 +39,18 @@ public class ContaController{
 	private ContaService contaService;
 	private UsuarioService usuarioService;
 	private ClienteService clienteService;
+	private FormaPagamentoService pagamentoService;
+	private ItemDaContaService itemDaContaService;
+	private ConfiguracaoService configService;
 	
-	public ContaController(ContaService contaService, UsuarioService usuarioService, ClienteService clienteService) {
+	public ContaController(ContaService contaService, UsuarioService usuarioService, ClienteService clienteService, 
+			FormaPagamentoService pagamentoService, ItemDaContaService itemDaContaService, ConfiguracaoService configService) {
 		this.contaService = contaService;
 		this.usuarioService = usuarioService;
 		this.clienteService = clienteService;
+		this.pagamentoService = pagamentoService;
+		this.itemDaContaService = itemDaContaService;
+		this.configService = configService;
 	}
 	
 	@GetMapping
@@ -45,56 +60,105 @@ public class ContaController{
 		    @RequestParam(required = false) String nome,
 		    @RequestParam(required = false) Boolean status
 		    ) {
+			if (cpf != null && cpf.isEmpty()) cpf = null;
+			if (nome != null && nome.isEmpty()) nome = null;
 		    return contaService.buscar(num, cpf, nome, status);
 			}
 	
-	
-	/*@GetMapping
-	public ResponseEntity<List<Conta>> listar() {
-		return ResponseEntity.status(200).body(contaService.listar());
-	}*/
+	@GetMapping("/pagamentos/{id}")
+	public PagamentosDto calcularPagamentos(@PathVariable Integer id) {
+		Optional<Conta> conta_ = contaService.findById(id);
+		
+		if (conta_.get() != null) {
+			Conta conta = conta_.get();
+			float total_pago = 0;
+			float total_itens = 0;
+			
+			for (FormaPagamento p: conta.getFormasPagamento()) {
+				total_pago += p.getValor();
+			}
+			
+			for (ItemDaConta p: conta.getItensDaConta()) {
+				ItemDeCardapio itemDeCardapio = p.getItemDeCardapio();
+				if (itemDeCardapio != null) {
+					total_itens += itemDeCardapio.getValor() * p.getQuant();
+				}
+			}
+			
+			return new PagamentosDto(total_pago, total_itens);
+		}
+		return null;
+		
+	}
 
 	@PostMapping
-	public ResponseEntity<Conta> criar(@RequestBody Conta conta) {
-		return ResponseEntity.status(201).body(contaService.criar(conta));
+	public Conta criar(@RequestBody ContaDto contaDto) {
+		Usuario garcom = contaDto.getGarcom();
+		Conta conta = contaDto.getConta();
+		Cliente cliente = contaDto.getCliente();
+		
+		//verifica Senha do garcom
+		Usuario garcom2 = usuarioService.findByCod(contaDto.getGarcom().getCod()).get();
+		if (!(garcom2.checkUsuario(garcom))) return null;
+		
+		//verifica se ja nao existe
+		if (!(contaService.findById(conta.getNum()).isEmpty())) return null;
+		if (!(clienteService.findByCpf(cliente.getCpf()).isEmpty())) return null;
+		
+		ItemDaConta entrada = new ItemDaConta();
+		Configuracao config = configService.getAll().getLast();
+		
+		float entrada_valor;
+		if (cliente.getSexo().equals("M")) {
+			entrada_valor = config.getValor_ingresso_masc();
+		}else {
+			entrada_valor = config.getValor_ingresso_fem();
+		}
+		
+		entrada.setConta(conta);
+		entrada.setDescricao("Entrada");
+		entrada.setQuant(1);
+		entrada.setValor_especial(entrada_valor);
+		
+		conta.getItensDaConta().add(entrada);
+		
+		itemDaContaService.criar(entrada);
+		conta.setCliente(cliente);
+		clienteService.criar(cliente);
+		return contaService.criar(conta);
 	}
 	
+	// ver melhor Depois
 	@PutMapping
 	public Conta editar(@RequestBody ContaDto contaDto) {
 		Usuario garcom = contaDto.getGarcom();
-		System.out.println(garcom.getSenha());
 		Conta conta = contaDto.getConta();
 		Cliente cliente = contaDto.getCliente();
-		conta.setCliente(cliente);
-		clienteService.criar(cliente);
 		
+		//verifica Senha do garcom
 		Usuario garcom2 = usuarioService.findByCod(contaDto.getGarcom().getCod()).get();
-		if (garcom.getSenha().equals(garcom2.getSenha())) {
-			return contaService.editar(conta);
-		}else{
-			return null;
-		}
+		if (!(garcom2.checkUsuario(garcom))) return null;
+		
+		//verifica se existe
+		if (contaService.findById(conta.getNum()).get() == null) return null;
+		
+		conta.setCliente(cliente);
+		clienteService.editar(cliente);
+		
+		return contaService.criar(conta);
 		
 	}
 	
 	@DeleteMapping("/{num}")
 	public ResponseEntity<?> excluir(@PathVariable Integer num) {
+		Conta conta = contaService.findById(num).orElseThrow();
+		
+		//verifica se ta aberta ou se ainda tem itens
+		if (conta.getStatus() == true) return null;
+		if (conta.getItensDaConta().size() != 0) return null;
+		
 		contaService.excluir(num);
 		return ResponseEntity.status(204).build();
 	}
 	
-	
-	/*@ResponseStatus(HttpStatus.BAD_REQUEST)
-	@ExceptionHandler(MethodArgumentNotValidException.class)
-	public Map<String, String> handleValidationException(MethodArgumentNotValidException ex){
-		Map<String, String> errors = new HashMap<>();
-		
-		ex.getBindingResult().getAllErrors().forEach((error) -> {
-			String fieldName = ((FieldError) error).getField();
-			String errorMessage = error.getDefaultMessage();
-			errors.put(fieldName, errorMessage);
-		});
-		
-		return errors;
-	}*/
 }
