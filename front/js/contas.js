@@ -88,7 +88,7 @@ async function carregarListaContas() {
                 <td>
                     <button class="btn btn-sm btn-info text-white btn-acao" onclick="abrirModalConta('visualizar', ${c.num})">Visualizar</button>
                     <button class="btn btn-sm btn-warning btn-acao" onclick="abrirModalConta('editar', ${c.num})" ${!isAberta ? "disabled" : ""}>Alterar</button>
-                    <button class="btn btn-sm btn-danger btn-acao" onclick="excluirConta(${c.num})" ${!isAberta ? "disabled" : ""}>Excluir</button>
+                    <button class="btn btn-sm btn-danger btn-acao" onclick="excluirConta(${c.num})" ${isAberta ? "disabled" : ""}>Excluir</button>
                     <button class="btn btn-sm btn-primary btn-acao" onclick="navegarPara('lancar-item', ${c.num})" ${!isAberta ? "disabled" : ""}>Lançar Item</button>
                     <button class="btn btn-sm btn-dark btn-acao" onclick="navegarPara('fechar-conta', ${c.num})" ${!isAberta ? "disabled" : ""}>Fechar Conta</button>
                 </td>
@@ -201,13 +201,13 @@ function abrirModalConta(modo, id = null) {
                     sexo: document.getElementById("contaSexo").value,
                 },
                 conta:{
-                    numero: parseInt(document.getElementById("contaNumero").value),
-                    dataAbertura: document.getElementById("contaData").value,
-                    horaAbertura: document.getElementById("contaHora").value,
+                    num: parseInt(document.getElementById("contaNumero").value),
+                    data_abertura: document.getElementById("contaData").value,
+                    hora_abertura: document.getElementById("contaHora").value,
                 },
                 garcom: {
-                    codigoGarcom: parseInt(document.getElementById("contaCodigoGarcom").value),
-                    senhaGarcom: document.getElementById("contaSenhaGarcom").value
+                    cod: parseInt(document.getElementById("contaCodigoGarcom").value),
+                    senha: document.getElementById("contaSenhaGarcom").value
                 }
             };
 
@@ -229,6 +229,7 @@ async function buscarClientePorCpf() {
     const cpf = document.getElementById("contaCpf")?.value?.trim();
     if (!cpf) return;
     try {
+        console.log(cpf);
         const res = await fetch(`${API_BASE_URL}/clientes/cpf/${encodeURIComponent(cpf)}`);
         if (res.ok) {
             const cliente = await res.json();
@@ -252,10 +253,9 @@ async function excluirConta(id) {
 // 3. TELA DE REGISTRO DE ITENS EM CONTA (Lançar Item)
 // =========================================================================
 async function renderTelaLancarItem(contaId) {
-    const conta = await api.get(`/contas/${contaId}`);
+    const conta = (await api.get(`/contas?num=${contaId}`))[0];
     const cardapio = await api.get("/cardapio") || [];
     itemCardapioSelecionado = null;
-
     const datalistOptions = cardapio.map(i => 
         `<option value="${i.cod}">${i.descricao} - R$ ${Number(i.valor).toFixed(2)}</option>`
     ).join("");
@@ -368,9 +368,12 @@ async function renderTelaLancarItem(contaId) {
 
         const payload = {
             codigoItem: parseInt(document.getElementById("lancCodigoItem").value),
-            quantidade: parseInt(document.getElementById("lancQuantidade").value),
-            codigoGarcom: parseInt(document.getElementById("lancCodigoGarcom").value),
-            senhaGarcom: document.getElementById("lancSenhaGarcom").value
+            quant: parseInt(document.getElementById("lancQuantidade").value),
+            garcom:{
+                cod: parseInt(document.getElementById("lancCodigoGarcom").value),
+                senha: document.getElementById("lancSenhaGarcom").value
+            }
+            
         };
 
         await api.post(`/contas/${contaId}/itens`, payload);
@@ -383,7 +386,7 @@ async function buscarItemCardapioPorCodigo() {
     const codigo = document.getElementById("lancCodigoItem").value;
     if (!codigo) return;
     try {
-        const item = await api.get(`/cardapio?cod=${codigo}`);
+        const item = (await api.get(`/cardapio?cod=${codigo}`))[0];
         itemCardapioSelecionado = item;
         document.getElementById("lancDescricaoItem").value = item.descricao;
         document.getElementById("lancValorUnitario").value = `R$ ${Number(item.valor).toFixed(2)}`;
@@ -394,9 +397,9 @@ async function buscarItemCardapioPorCodigo() {
     }
 }
 
-function renderTabelaItensDaConta(conta) {
+async function renderTabelaItensDaConta(conta) {
     const tbody = document.getElementById("tabelaItensContaBody");
-    const itens = (conta.itens || []).filter(i => i.ativo !== false);
+    const itens = (await api.get(`/contas/${conta.num}/itens`)).filter(i => i.ativo === true);
 
     if (itens.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Nenhum item lançado nesta conta.</td></tr>`;
@@ -405,10 +408,10 @@ function renderTabelaItensDaConta(conta) {
 
     tbody.innerHTML = itens.map(ic => `
         <tr>
-            <td><strong>${ic.itemDeCardapio?.codigo || "-"}</strong></td>
-            <td>${ic.itemDeCardapio?.descricao || "-"}</td>
+            <td><strong>${ic.itemDeCardapio?.cod || "-"}</strong></td>
+            <td>${ic.itemDeCardapio?.descricao || ic.descricao}</td>
             <td>${ic.quant}</td>
-            <td>R$ ${Number(ic.itemDeCardapio?.valor || 0).toFixed(2)}</td>
+            <td>R$ ${Number(ic.itemDeCardapio?.valor || ic.valor_especial).toFixed(2)}</td>
             <td><span class="badge bg-info text-dark">${ic.status || "SOLICITADO"}</span></td>
             <td>
                 <button class="btn btn-sm btn-danger" onclick="abrirModalExclusaoItem(${conta.num}, ${ic.id})">
@@ -462,9 +465,10 @@ function abrirModalExclusaoItem(contaId, itemContaId) {
     document.getElementById("formConfirmarExclusaoItem").addEventListener("submit", async (e) => {
         e.preventDefault();
         const payload = {
-            usuario: document.getElementById("adminUserItem").value,
+            nome: document.getElementById("adminUserItem").value,
             senha: document.getElementById("adminPassItem").value
         };
+        console.log(payload.usuario);
         await api.delete(`/contas/${contaId}/itens/${itemContaId}`, payload);
         modal.hide();
         mostrarAlerta("Item removido com autorização do administrador!");
@@ -485,10 +489,10 @@ async function renderTelaFecharConta(contaId) {
 
     const itensHtml = (resumo.itensFechamento || []).map(item => `
         <tr>
-            <td><strong>${item.codigo}</strong></td>
+            <td><strong>${item.itemDeCardapio?.cod || "-"}</strong></td>
             <td>${item.descricao}</td>
-            <td>${item.quantidade}</td>
-            <td>R$ ${Number(item.valor).toFixed(2)}</td>
+            <td>${item.quant}</td>
+            <td>R$ ${Number(item.itemDeCardapio?.valor || item.valor_especial).toFixed(2)}</td>
         </tr>
     `).join("");
 
@@ -633,8 +637,11 @@ async function renderTelaFecharConta(contaId) {
         const payload = {
             valor: parseFloat(document.getElementById("pagValor").value),
             forma: document.getElementById("pagForma").value,
-            codigoGarcom: parseInt(document.getElementById("pagCodigoGarcom").value),
-            senhaGarcom: document.getElementById("pagSenhaGarcom").value
+            garcom: {
+                cod: parseInt(document.getElementById("pagCodigoGarcom").value),
+                senha: document.getElementById("pagSenhaGarcom").value
+            }
+            
         };
         await api.post(`/contas/${contaId}/pagamentos`, payload);
         mostrarAlerta("Pagamento registrado com sucesso!");
@@ -680,7 +687,7 @@ function abrirModalExclusaoPagamento(contaId, pagamentoId) {
     document.getElementById("formConfirmarExclusaoPag").addEventListener("submit", async (e) => {
         e.preventDefault();
         const payload = {
-            usuario: document.getElementById("adminUserPag").value,
+            nome: document.getElementById("adminUserPag").value,
             senha: document.getElementById("adminPassPag").value
         };
         await api.delete(`/contas/${contaId}/pagamentos/${pagamentoId}`, payload);

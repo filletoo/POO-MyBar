@@ -1,5 +1,5 @@
 let estadoGlobal = {
-    modoOperacao: "GESTAO", // GESTAO
+    modo_operacao: "GESTAO", // GESTAO
     configuracao: null
 };
 
@@ -25,14 +25,14 @@ async function atualizarModoSistema() {
         const config = await api.get("/configuracao");
         if (config) {
             estadoGlobal.configuracao = config;
-            estadoGlobal.modoOperacao = config.modoOperacao || "GESTAO";
+            estadoGlobal.modo_operacao = config.modo_operacao || "GESTAO";
         }
     } catch (e) {
         console.warn("Configuração inicial ainda não carregada.");
     }
 
     const badge = document.getElementById("badgeModoSistema");
-    if (estadoGlobal.modoOperacao === "ATENDIMENTO") {
+    if (estadoGlobal.modo_operacao === "ATENDIMENTO") {
         badge.className = "badge bg-success fs-6";
         badge.innerHTML = `<i class="bi bi-check-circle"></i> Modo: ATENDIMENTO`;
     } else {

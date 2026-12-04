@@ -60,8 +60,9 @@ async function renderTelaCozinha() {
 async function carregarPedidosCozinha() {
     const conta = document.getElementById("buscaCozinhaConta")?.value || "";
     const status = document.getElementById("buscaCozinhaStatus")?.value || "";
-
+    
     const pedidos = await api.get(`/cozinha/pedidos?conta=${conta}&status=${status}`) || [];
+    
     const tbody = document.getElementById("tabelaCozinhaBody");
 
     if (pedidos.length === 0) {
@@ -72,6 +73,10 @@ async function carregarPedidosCozinha() {
     tbody.innerHTML = pedidos.map(p => {
         const isSolicitado = p.status === "SOLICITADO";
         const isRecebido = p.status === "RECEBIDO";
+        let data, hora;
+        if (isSolicitado) {data = p.data_solicitacao; hora = p.hora_solicitacao;}
+        else if (isRecebido) {data = p.data_receb_cozinha; hora = p.hora_receb_cozinha;}
+        else {data = p.data_entrega_cozinha; hora = p.hora_entrega_cozinha;}
 
         let badgeStatus = `<span class="badge bg-secondary">${p.status}</span>`;
         if (isSolicitado) badgeStatus = `<span class="badge bg-warning text-dark">Solicitado</span>`;
@@ -80,11 +85,11 @@ async function carregarPedidosCozinha() {
 
         return `
             <tr>
-                <td><strong>${p.numeroConta}</strong></td>
-                <td>${p.tipoItem}</td>
+                <td><strong>${p.conta?.num}</strong></td>
+                <td>${p.itemDeCardapio?.tipoItem?.descricao}</td>
                 <td>${p.descricao}</td>
-                <td>${p.quantidade}</td>
-                <td>${p.dataHora}</td>
+                <td>${p.quant}</td>
+                <td>${data} ${hora}</td>
                 <td>${badgeStatus}</td>
                 <td>
                     <button class="btn btn-sm btn-primary btn-acao" 
@@ -250,7 +255,7 @@ async function carregarPedidosEntregas() {
         const podeReceber = isSolicitado && !isCozinha;
         
         // <Entregar> ativo se já foi recebido no balcão (EM_PREPARACAO/RECEBIDO) ou concluído pela cozinha
-        const podeEntregar = p.podeEntregar === true || p.status === "EM_PREPARACAO" || p.status === "RECEBIDO";
+        const podeEntregar = p.status === "EM_PREPARACAO" || p.status === "RECEBIDO";
 
         let badgeStatus = `<span class="badge bg-secondary">${p.status}</span>`;
         if (isSolicitado) badgeStatus = `<span class="badge bg-warning text-dark">Solicitado</span>`;
@@ -261,12 +266,11 @@ async function carregarPedidosEntregas() {
 
         return `
             <tr class="${destaqueLinha}">
-                <td><strong>${p.numeroConta}</strong></td>
-                <td>${p.nomeCliente || "-"}</td>
-                <td>${p.tipoItem}</td>
+                <td><strong>${p.conta?.num}</strong></td>
+                <td>${p.conta?.cliente?.nome || "-"}</td>
+                <td>${p.itemDeCardapio?.tipoItem?.descricao}</td>
                 <td>${p.descricao}</td>
-                <td>${p.quantidade}</td>
-                <td>${p.dataHora}</td>
+                <td>${p.quant}</td>
                 <td>${badgeStatus}</td>
                 <td>
                     ${podeReceber ? `

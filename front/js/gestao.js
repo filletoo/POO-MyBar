@@ -7,7 +7,7 @@ let cacheItensCardapio = [];
 // 1. CONFIGURAÇÃO DO SISTEMA (UC4)
 
 async function renderTelaConfiguracao() {
-    let config = { valorIngressoMasc: 0, valorIngressoFem: 0, data: "", hora: "", modoOperacao: "GESTAO" };
+    let config = { valorIngressoMasc: 0, valorIngressoFem: 0, data: "", hora: "", modo_operacao: "GESTAO" };
     try {
         const res = await api.get("/configuracao");
         if (res) config = res;
@@ -29,12 +29,12 @@ async function renderTelaConfiguracao() {
                             <div class="mb-3">
                                 <label class="form-label">Ingresso Masculino (R$)*</label>
                                 <input type="number" step="0.01" min="0" class="form-control" id="ingressoMasc" 
-                                    value="${config.valorIngressoMasc ?? 0}" required>
+                                    value="${config.valor_ingresso_masc ?? 0}" required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Ingresso Feminino (R$)*</label>
                                 <input type="number" step="0.01" min="0" class="form-control" id="ingressoFem" 
-                                    value="${config.valorIngressoFem ?? 0}" required>
+                                    value="${config.valor_ingresso_fem ?? 0}" required>
                             </div>
                             <button type="submit" class="btn btn-primary">
                                 <i class="bi bi-save"></i> Salvar
@@ -76,8 +76,8 @@ async function renderTelaConfiguracao() {
     document.getElementById("formIngresso").addEventListener("submit", async (e) => {
         e.preventDefault();
         const payload = {
-            valorIngressoMasc: parseFloat(document.getElementById("ingressoMasc").value),
-            valorIngressoFem: parseFloat(document.getElementById("ingressoFem").value)
+            valor_ingresso_masc: parseFloat(document.getElementById("ingressoMasc").value),
+            valor_ingresso_fem: parseFloat(document.getElementById("ingressoFem").value)
         };
         await api.post("/configuracao/ingressos", payload);
         mostrarAlerta("Valores de ingresso salvos com sucesso!");
@@ -87,7 +87,7 @@ async function renderTelaConfiguracao() {
 
 async function alterarModoAtendimento(novoModo) {
     const payload = {
-        modoOperacao: novoModo,
+        modo_operacao: novoModo,
         data: document.getElementById("configData").value,
         hora: document.getElementById("configHora").value
     };
@@ -139,7 +139,7 @@ async function renderTelaUsuarios() {
 
 async function carregarListaUsuarios() {
     const nome = document.getElementById("buscaUsuarioNome")?.value || "";
-    cacheUsuarios = await api.get(`/usuarios/buscar?nome=${encodeURIComponent(nome)}`) || [];
+    cacheUsuarios = await api.get(`/usuarios?nome=${encodeURIComponent(nome)}`) || [];
     const tbody = document.getElementById("tabelaUsuariosBody");
 
     if (cacheUsuarios.length === 0) {
@@ -457,9 +457,6 @@ async function carregarListaCardapio() {
     const codigo = document.getElementById("buscaItemCodigo")?.value || "";
     const desc = document.getElementById("buscaItemDescricao")?.value || "";
     const tipoId = document.getElementById("buscaItemTipo")?.value || "";
-    console.log(codigo);
-    console.log(desc);
-    console.log(tipoId);
     cacheItensCardapio = await api.get(`/cardapio?cod=${codigo}&descricao=${encodeURIComponent(desc)}&tipo_cod=${tipoId}`) || [];
     console.log(cacheItensCardapio.length);
     const tbody = document.getElementById("tabelaCardapioBody");
