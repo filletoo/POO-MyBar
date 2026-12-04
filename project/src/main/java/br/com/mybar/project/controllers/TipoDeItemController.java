@@ -36,7 +36,8 @@ public class TipoDeItemController{
 	
 	@GetMapping
 	public List<TipoDeItem> busca(@RequestParam(required = false) String descricao) {
-		return tipoDeItemService.buscaPorDescricao(descricao);
+		if (descricao != null && descricao.isBlank()) descricao = null;
+		return tipoDeItemService.buscar(descricao);
 	}
 	
 	@PostMapping

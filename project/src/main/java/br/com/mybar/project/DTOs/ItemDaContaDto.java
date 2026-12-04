@@ -13,19 +13,15 @@ import lombok.Setter;
 @Getter
 @Setter
 public class ItemDaContaDto {
-	Cliente cliente;
-	Conta conta;
-	ItemDaConta itemDaConta;
-	Integer cod_cardapio;
+	Integer codigoItem;
+	Integer quant;
 	Usuario garcom;
 	
-	public ItemDaContaDto(Cliente cliente, Conta conta, Integer cod_cardapio, 
-			Integer quant, Usuario garcom, ItemDaConta itemDaConta) {
+	public ItemDaContaDto(Integer codigoItem, 
+			Integer quant, Usuario garcom) {
 		super();
-		this.cliente = cliente;
-		this.conta = conta;
-		this.cod_cardapio = cod_cardapio;
+		this.codigoItem = codigoItem;
+		this.quant = quant;
 		this.garcom = garcom;
-		this.itemDaConta = itemDaConta;
 	}
 }

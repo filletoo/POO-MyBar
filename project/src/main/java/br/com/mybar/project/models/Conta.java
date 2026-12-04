@@ -20,6 +20,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.Data;
+import lombok.ToString;
 
 @Data
 @Entity
@@ -48,8 +49,8 @@ public class Conta {
     private List<FormaPagamento> formasPagamento;
 	
 	@OneToMany(mappedBy = "conta", cascade = CascadeType.ALL)
-	@JsonManagedReference("conta-itens")
-    private List<ItemDaConta> itensDaConta;
+	@JsonIgnore
+    private List<ItemDaConta> itens;
 	
 	@ManyToOne
 	@JoinColumn(name = "cliente_cpf")

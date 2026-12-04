@@ -34,17 +34,17 @@ public class Configuracao {
 	@Column(name = "modo_operacao", columnDefinition = "TEXT", nullable = false)
 	private String modo_operacao;
 	
-	@Column(name = "data_liberar", nullable = false)
+	@Column(name = "data_liberar")
 	private LocalDate data_liberar;
 	
 	//@NotBlank(message = "A senha é obrigatória")
-	@Column(name = "hora_liberar", nullable = false)
+	@Column(name = "hora_liberar")
 	private LocalTime hora_liberar;
 	
-	@Column(name = "data_fechar", nullable = false)
+	@Column(name = "data_fechar")
 	private LocalDate data_fechar;
 	
 	//@NotBlank(message = "A senha é obrigatória")
-	@Column(name = "hora_fechar", nullable = false)
+	@Column(name = "hora_fechar")
 	private LocalTime hora_fechar;
 }

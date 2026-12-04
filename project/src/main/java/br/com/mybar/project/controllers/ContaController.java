@@ -78,7 +78,7 @@ public class ContaController{
 				total_pago += p.getValor();
 			}
 			
-			for (ItemDaConta p: conta.getItensDaConta()) {
+			for (ItemDaConta p: conta.getItens()) {
 				ItemDeCardapio itemDeCardapio = p.getItemDeCardapio();
 				if (itemDeCardapio != null) {
 					total_itens += itemDeCardapio.getValor() * p.getQuant();
@@ -92,40 +92,41 @@ public class ContaController{
 	}
 
 	@PostMapping
-	public Conta criar(@RequestBody ContaDto contaDto) {
+	public void criar(@RequestBody ContaDto contaDto) {
 		Usuario garcom = contaDto.getGarcom();
+		garcom.setTipo("GARCOM");
 		Conta conta = contaDto.getConta();
+		conta.setStatus(true);
 		Cliente cliente = contaDto.getCliente();
 		
 		//verifica Senha do garcom
 		Usuario garcom2 = usuarioService.findByCod(contaDto.getGarcom().getCod()).get();
-		if (!(garcom2.checkUsuario(garcom))) return null;
+		if (!(garcom2.checkUsuario(garcom))) return;
 		
 		//verifica se ja nao existe
-		if (!(contaService.findById(conta.getNum()).isEmpty())) return null;
-		if (!(clienteService.findByCpf(cliente.getCpf()).isEmpty())) return null;
+		if (!(contaService.findById(conta.getNum()).isEmpty())) return;
+		if (!(clienteService.findByCpf(cliente.getCpf()).isEmpty())) return;
 		
 		ItemDaConta entrada = new ItemDaConta();
 		Configuracao config = configService.getAll().getLast();
 		
 		float entrada_valor;
-		if (cliente.getSexo().equals("M")) {
+		if (cliente.getSexo().equals("MASCULINO")) {
 			entrada_valor = config.getValor_ingresso_masc();
 		}else {
 			entrada_valor = config.getValor_ingresso_fem();
 		}
 		
-		entrada.setConta(conta);
 		entrada.setDescricao("Entrada");
 		entrada.setQuant(1);
 		entrada.setValor_especial(entrada_valor);
-		
-		conta.getItensDaConta().add(entrada);
-		
-		itemDaContaService.criar(entrada);
+		entrada.setAtivo(true);
 		conta.setCliente(cliente);
+		entrada.setConta(conta);
+		
 		clienteService.criar(cliente);
-		return contaService.criar(conta);
+		contaService.criar(conta);
+		itemDaContaService.criar(entrada);
 	}
 	
 	// ver melhor Depois
@@ -149,13 +150,28 @@ public class ContaController{
 		
 	}
 	
+	@PostMapping("/{num}/fechar")
+	public ResponseEntity<Conta> fechar(@PathVariable Integer num) {
+		Conta conta = contaService.findById(num).orElseThrow();
+
+		conta.setStatus(false);
+		for (ItemDaConta i: conta.getItens()) {
+			i.setAtivo(false);
+		}
+		return ResponseEntity.status(201).body(contaService.editar(conta));
+	}
+	
 	@DeleteMapping("/{num}")
 	public ResponseEntity<?> excluir(@PathVariable Integer num) {
 		Conta conta = contaService.findById(num).orElseThrow();
 		
 		//verifica se ta aberta ou se ainda tem itens
 		if (conta.getStatus() == true) return null;
-		if (conta.getItensDaConta().size() != 0) return null;
+		for (ItemDaConta i: conta.getItens()) {
+			if (i.getValor_especial() == null || i.getValor_especial() == 0) {
+				if (i.getAtivo()) return null;
+			}
+		}
 		
 		contaService.excluir(num);
 		return ResponseEntity.status(204).build();

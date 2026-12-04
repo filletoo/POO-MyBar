@@ -29,17 +29,19 @@ public class UsuarioController{
 		this.usuarioService = usuarioService;
 	}
 	
-	@GetMapping
+	/*@GetMapping
 	public ResponseEntity<List<Usuario>> listar() {
 		return ResponseEntity.status(200).body(usuarioService.listar());
+	}*/
+	
+	@GetMapping("/codigo/{cod}")
+	public ResponseEntity<Usuario> buscarPorCodigo(@PathVariable Integer cod) {
+	    return usuarioService.findByCod(cod)
+	            .map(ResponseEntity::ok)
+	            .orElse(ResponseEntity.notFound().build());
 	}
 	
-	@GetMapping("/{cod}")
-	public ResponseEntity<Usuario> buscaPorNome(@PathVariable Integer cod) {
-		return ResponseEntity.status(200).body(usuarioService.findByCod(cod).orElseThrow());
-	}
-	
-	@GetMapping("/buscar")
+	@GetMapping
 	public List<Usuario> buscar(
 		    @RequestParam(required = false) String nome,
 		    @RequestParam(required = false) Integer cod

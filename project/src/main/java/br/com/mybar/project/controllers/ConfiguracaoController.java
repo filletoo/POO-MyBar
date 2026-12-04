@@ -1,5 +1,7 @@
 package br.com.mybar.project.controllers;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -32,15 +34,57 @@ public class ConfiguracaoController{
 	@GetMapping
 	public ResponseEntity<Configuracao> get() {
 		List<Configuracao> temp = configService.getAll();
-		if (temp.size() != 0) return ResponseEntity.status(200).body(temp.getLast());
+		if (temp.size() != 0) return ResponseEntity.status(200).body(temp.getFirst());
 		else return null;
 	}
 	
-	@PostMapping
-	public ResponseEntity<Configuracao> criar(@RequestBody Configuracao config) {
-		// so deixa uma existir
-		if (configService.getAll().size() > 1) return null;
+	@PostMapping("/ingressos")
+	public ResponseEntity<Configuracao> ingressos(@RequestBody Configuracao nova) {
+		List<Configuracao> configs = configService.getAll();
+		float masc = nova.getValor_ingresso_masc();
+		float fem = nova.getValor_ingresso_fem();
 		
+		Configuracao config;
+		if (configs.size() == 0) {
+			config = new Configuracao();
+			config.setValor_ingresso_masc(masc);
+			config.setValor_ingresso_fem(fem);
+			config.setModo_operacao("GESTAO");
+		}
+		else {
+			config = configs.getFirst();
+			config.setValor_ingresso_fem(fem);
+			config.setValor_ingresso_masc(masc);
+		}
+			
+		return ResponseEntity.status(200).body(configService.criar(config));
+	}
+	
+	@PostMapping("/modo")
+	public ResponseEntity<Configuracao> modo(@RequestBody Configuracao nova) {
+		// so deixa uma existir
+		List<Configuracao> configs = configService.getAll();
+		String novo_modo = nova.getModo_operacao();
+		
+		Configuracao config;
+		if (configs.size() == 0) {
+			config = new Configuracao();
+			config.setValor_ingresso_fem(0);
+			config.setValor_ingresso_masc(0);
+			config.setModo_operacao(novo_modo);
+		}
+		else {
+			config = configs.getFirst();
+			config.setModo_operacao(novo_modo);
+		}
+		
+		if (novo_modo.equals("GESTAO")) {
+			config.setData_fechar(LocalDate.now());
+			config.setHora_fechar(LocalTime.now());
+		}else {
+			config.setData_liberar(LocalDate.now());
+			config.setHora_liberar(LocalTime.now());
+		}
 		return ResponseEntity.status(200).body(configService.criar(config));
 	}
 	

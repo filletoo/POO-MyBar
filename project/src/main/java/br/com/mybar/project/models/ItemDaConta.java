@@ -40,15 +40,15 @@ public class ItemDaConta {
 	private String descricao;
 	
 	@Column(name = "valor_especial")
-	private float valor_especial;
+	private Float valor_especial;
 	
 	//@Email(message = "Insira um email válido")
 	//@NotBlank(message = "O email é obrigatório")
-	@Column(name = "data_solicitacao", nullable = false)
+	@Column(name = "data_solicitacao")
 	private LocalDate data_solicitacao;
 	
 	//@NotBlank(message = "A senha é obrigatória")
-	@Column(name = "hora_solicitacao", nullable = false)
+	@Column(name = "hora_solicitacao")
 	private LocalTime hora_solicitacao;
 	
 	@Column(name = "data_receb_cozinha")
@@ -79,14 +79,23 @@ public class ItemDaConta {
 	@Column(name = "hora_entrega_bar")
 	private LocalTime hora_entrega_bar;
 	
+	@Column(name = "ativo")
+	private Boolean ativo;
+	
 	@ManyToOne
 	@JoinColumn(name = "conta_num")
-	@JsonBackReference("conta-itens")
+	//@JsonBackReference("conta-itens")
 	private Conta conta;
 	
 	@ManyToOne
+	@JoinColumn(name = "garcom_cod")
+	//@JsonBackReference("conta-itens")
+	private Usuario garcomRecebeu;
+	
+	
+	@ManyToOne
 	@JoinColumn(name = "item_de_cardapio_cod")
-	@JsonBackReference("item-cardapio")
+	//@JsonBackReference("item-cardapio")
 	private ItemDeCardapio itemDeCardapio;
 	
 }

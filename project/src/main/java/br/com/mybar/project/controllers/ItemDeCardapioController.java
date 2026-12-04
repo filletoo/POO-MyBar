@@ -37,17 +37,22 @@ public class ItemDeCardapioController{
 	
 	@GetMapping
 	public List<ItemDeCardapio> buscar(
-		    @RequestParam(required = false) Integer cod,
-		    @RequestParam(required = false) String descricao,
-		    @RequestParam(required = false) Integer tipo_cod
-		    ) {
-			if (descricao.isEmpty()) descricao = null;
-		    return itemDeCardapioService.buscar(cod, descricao, tipo_cod);
-			}
+	        @RequestParam(required = false) Integer cod,
+	        @RequestParam(required = false) String descricao,
+	        @RequestParam(required = false) Integer tipo_cod
+	) {
+	    if (descricao != null && descricao.isBlank()) descricao = null;
+	    return itemDeCardapioService.buscar(cod, descricao, tipo_cod);
+	}
 	
 	@GetMapping("/{id}")
 	public ResponseEntity<ItemDeCardapio> findById(Integer id) {
 		return ResponseEntity.status(200).body(itemDeCardapioService.findById(id).get());
+	}
+	
+	@GetMapping("/all")
+	public ResponseEntity<List<ItemDeCardapio>> listar() {
+		return ResponseEntity.status(200).body(itemDeCardapioService.listar());
 	}
 
 	@PostMapping

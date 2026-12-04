@@ -21,7 +21,7 @@ public interface DAOConta extends JpaRepository<Conta, Integer>{
 		    @Param("num") Integer num,
 		    @Param("cpf") String cpf,
 		    @Param("nome") String nome,
-		    @Param("status") Boolean aberta
+		    @Param("status") Boolean status
 	);
 	
 }

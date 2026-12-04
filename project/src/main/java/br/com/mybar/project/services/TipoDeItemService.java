@@ -17,8 +17,8 @@ public class TipoDeItemService {
 		this.repository = repository;
 	}
 
-	public List<TipoDeItem> buscaPorDescricao(String desc) {
-		return repository.findByDescricao(desc);
+	public List<TipoDeItem> buscar(String desc) {
+		return repository.buscar(desc);
 	}
 	
 	public List<TipoDeItem> listar() {

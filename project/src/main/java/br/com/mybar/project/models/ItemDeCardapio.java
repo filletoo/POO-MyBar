@@ -3,6 +3,7 @@ package br.com.mybar.project.models;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 
 import jakarta.persistence.CascadeType;
@@ -41,7 +42,8 @@ public class ItemDeCardapio {
 	private TipoDeItem tipoItem;
 	
 	@OneToMany(mappedBy = "itemDeCardapio", cascade = CascadeType.ALL)
-	@JsonManagedReference("item-cardapio")
+	//@JsonManagedReference("item-cardapio")
+	@JsonIgnore
     private List<ItemDaConta> itensDaConta;
 	
 }

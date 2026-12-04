@@ -32,13 +32,16 @@ public class ClienteController{
 		return ResponseEntity.status(200).body(clienteService.listar());
 	}
 	
-	@GetMapping("/{cpf}")
-	public ResponseEntity<Cliente> findByCpf(@PathVariable String cpf) {
-		return ResponseEntity.status(200).body(clienteService.findByCpf(cpf).orElseThrow());
+	@GetMapping("/cpf/{cpf}")
+	public ResponseEntity<Cliente> findByCpfAlt(@PathVariable String cpf) {
+	    return clienteService.findByCpf(cpf)
+	            .map(ResponseEntity::ok)
+	            .orElse(ResponseEntity.notFound().build());
 	}
 
 	@PostMapping
 	public ResponseEntity<Cliente> criar(@RequestBody Cliente cliente) {
+		
 		return ResponseEntity.status(201).body(clienteService.criar(cliente));
 	}
 	

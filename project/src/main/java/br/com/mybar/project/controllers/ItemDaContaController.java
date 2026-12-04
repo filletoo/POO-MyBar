@@ -33,7 +33,7 @@ import br.com.mybar.project.services.UsuarioService;
 
 @RestController
 @CrossOrigin("*")
-@RequestMapping("/itensDeConta")
+@RequestMapping("/contas/{num}/itens")
 public class ItemDaContaController{
 
 	private ItemDaContaService itemDaContaService;
@@ -52,65 +52,63 @@ public class ItemDaContaController{
 	}
 	
 	@GetMapping
-	public ResponseEntity<List<ItemDaConta>> buscar( 
-			@RequestParam(required = false) Integer conta_num,
+	public ResponseEntity<List<ItemDaConta>> buscar(
+			@PathVariable Integer num,
 		    @RequestParam(required = false) String cliente_nome,
 		    @RequestParam(required = false) String status,
 		    @RequestParam(required = false) Boolean cozinha
 		    ) {
-		return ResponseEntity.status(200).body(itemDaContaService.buscar(conta_num, cliente_nome, status, cozinha));
+		return ResponseEntity.status(200).body(itemDaContaService.buscar(num, cliente_nome, status, cozinha));
 	}
 	
 	//falta calcular a gorjeta
 	@PostMapping
-	public ResponseEntity<ItemDaConta> criar(@RequestBody ItemDaContaDto item_) {
-		ItemDaConta item = item_.getItemDaConta();
-		Cliente cliente = item_.getCliente();
-		Conta conta_ = item_.getConta();
-		Integer cod_cardapio = item_.getCod_cardapio();
+	public ResponseEntity<ItemDaConta> criar(@PathVariable Integer num, @RequestBody ItemDaContaDto item_) {
+		Conta conta = contaService.findById(num).orElseThrow();
+		Integer cod_cardapio = item_.getCodigoItem();
 		Usuario garcom = item_.getGarcom();
-		
+		Integer quant = item_.getQuant();
 		//verifica tipo
 		ItemDeCardapio tipo = cardapioService.findById(cod_cardapio).orElseThrow();
 		
-		//verifica se a conta existe
-		List<Conta> contas = contaService.buscar(conta_.getNum(), cliente.getCpf(), cliente.getNome(), true);
-		if (contas.size() == 0) return null;
-		
-		Conta conta = contas.getFirst();
 		
 		//verifica o garcom
 		Usuario garcom2 = usuarioService.findByCod(garcom.getCod()).orElseThrow();
-		
-		if (garcom2.getTipo() != "garcom") return null;
+		System.out.println(garcom2.getTipo());
+		if (!(garcom2.getTipo().equals("GARCOM"))) return null;
 		if (!(garcom.checkSenha(garcom2.getSenha()))) {
-			return null;
+			System.out.println("deu errado");
+			return ResponseEntity.status(422).build();
 		}
+		System.out.println("oi");
 		
 		List<ItemDaConta> gorjeta_ = itemDaContaService.findByDescricaoAndConta("gorjeta", conta.getNum());
 		ItemDaConta gorjeta;
-		float valor_a_adicionar = (item.getQuant()*tipo.getValor())*(tipo.getTipoItem().getGorjeta()/100);
+		float valor_a_adicionar = (quant*tipo.getValor())*(tipo.getTipoItem().getGorjeta()/100);
 		
 		if (gorjeta_.size() == 0) {
 			gorjeta = new ItemDaConta();
 			gorjeta.setDescricao("gorjeta");
 			gorjeta.setQuant(1);
 			gorjeta.setConta(conta);
+			gorjeta.setValor_especial(0f);
 		}else {
 			gorjeta = gorjeta_.getFirst();
-			conta.getItensDaConta().add(gorjeta);
 		}
 		
 		gorjeta.setValor_especial(gorjeta.getValor_especial() + valor_a_adicionar);
-		conta.getItensDaConta().add(gorjeta);
-		
-		itemDaContaService.editar(gorjeta);
-		
+		gorjeta.setAtivo(true);
+		ItemDaConta item = new ItemDaConta();
+		item.setDescricao(tipo.getDescricao());
 		item.setConta(conta);
-		item.setStatus("solicitado");
+		item.setQuant(quant);
+		item.setStatus("SOLICITADO");
+		item.setAtivo(true);
 		item.setItemDeCardapio(tipo);
 		
-		return ResponseEntity.status(201).body(itemDaContaService.criar(item));
+		itemDaContaService.editar(gorjeta);
+		ResponseEntity<ItemDaConta> reposta = ResponseEntity.status(201).body(itemDaContaService.criar(item));
+		return reposta;
 	}
 	
 	//editar o status do item
@@ -179,17 +177,12 @@ public class ItemDaContaController{
 		
 	}
 	
-	@PutMapping("/{id}")
-	public ResponseEntity<ItemDaConta> editar(@PathVariable Integer id, @RequestBody ItemDaContaDto item_) {
+	/*@PutMapping("/{id}")
+	public ResponseEntity<ItemDaConta> editar(@PathVariable Integer num, @RequestBody ItemDaContaDto item_) {
 		ItemDaConta item = item_.getItemDaConta();
 		//checa se ja existe
 		if (itemDaContaService.findById(id) == null) return null;
 		item.setId(id);
-		
-		Cliente cliente = item_.getCliente();
-		Conta conta_ = item_.getConta();
-		Integer cod_cardapio = item_.getCod_cardapio();
-		Usuario garcom = item_.getGarcom();
 		
 		//verifica tipo
 		ItemDeCardapio tipo = cardapioService.findById(cod_cardapio).orElseThrow();
@@ -211,7 +204,7 @@ public class ItemDaContaController{
 		List<ItemDaConta> gorjeta_ = itemDaContaService.findByDescricaoAndConta("gorjeta", conta.getNum());
 		
 		gorjeta = gorjeta_.getFirst();
-		conta.getItensDaConta().add(gorjeta);
+		conta.getItens().add(gorjeta);
 		
 		gorjeta.setValor_especial(gorjeta.getValor_especial() + valor_a_adicionar - valor_antigo);
 		
@@ -222,12 +215,13 @@ public class ItemDaContaController{
 		item.setItemDeCardapio(tipo);
 		
 		return ResponseEntity.status(201).body(itemDaContaService.editar(item));
-	}
+	}*/
 	
 	@DeleteMapping("/{id}")
 	public ResponseEntity<?> excluir(@PathVariable Integer id, @RequestBody Usuario usuario) {
-		Usuario temp = usuarioService.findByCod(usuario.getCod()).orElseThrow();
-		
+		System.out.println(id);
+		Usuario temp = usuarioService.buscaPorNome(usuario.getNome()).getFirst();
+		if (!(temp.getTipo().equals("ADMINISTRADOR"))) return null;
 		//checa senha
 		if (temp.checkSenha(usuario.getSenha())) {
 			itemDaContaService.excluir(id);
