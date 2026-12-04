@@ -111,7 +111,7 @@ public class ContaController{
 		Configuracao config = configService.getAll().getLast();
 		
 		float entrada_valor;
-		if (cliente.getSexo().equals("MASCULINO")) {
+		if (cliente.getSexo().equalsIgnoreCase("MASCULINO")) {
 			entrada_valor = config.getValor_ingresso_masc();
 		}else {
 			entrada_valor = config.getValor_ingresso_fem();

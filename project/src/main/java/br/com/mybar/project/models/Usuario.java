@@ -46,7 +46,7 @@ public class Usuario {
 	
 	public Boolean checkUsuario(Usuario usuario) {
 		//checka se é o tipo de usuario desejado
-		if (!(this.getTipo().equals(usuario.getTipo()))) return false;
+		if (!(this.getTipo().equalsIgnoreCase(usuario.getTipo()))) return false;
 		
 		//checka a senha
 		return this.checkSenha(usuario.getSenha());

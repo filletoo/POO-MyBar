@@ -88,7 +88,10 @@ public class ItemDeCardapioController{
 		ItemDeCardapio item = itemDeCardapioService.findById(id).orElseThrow();
 		
 		//verifica se nao ta associado com alguem
-		if (item.getItensDaConta().size() != 0) return null;
+		if (item.getItensDaConta().size() != 0) {
+			item.setAtivo(false);
+			return null;
+		}
 		
 		itemDeCardapioService.excluir(id);
 		return ResponseEntity.status(204).build();
