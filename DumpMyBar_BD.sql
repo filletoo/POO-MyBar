@@ -39,8 +39,38 @@ CREATE TABLE `cliente` (
 
 LOCK TABLES `cliente` WRITE;
 /*!40000 ALTER TABLE `cliente` DISABLE KEYS */;
-INSERT INTO `cliente` VALUES ('05241920308','Joao Limao','99984399847','Fem'),('12345678910','Raimundo Moura','86988888888','Masc');
+INSERT INTO `cliente` VALUES ('05241920308','Joao Limao','99984399847','Fem'),('11111111111','Carlos','99999999999','MASCULINO'),('11111111113','Daviah','99999999999','MASCULINO'),('11111111114','Teste','99999999999','FEMININO'),('12345678910','Raimundo Moura','86988888888','Masc'),('99999999999','Carlos','99999999999','MASCULINO');
 /*!40000 ALTER TABLE `cliente` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `configuracao`
+--
+
+DROP TABLE IF EXISTS `configuracao`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `configuracao` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `valor_ingresso_masc` float NOT NULL,
+  `valor_ingresso_fem` float NOT NULL,
+  `modo_operacao` text NOT NULL,
+  `data_liberar` date DEFAULT NULL,
+  `hora_liberar` time DEFAULT NULL,
+  `data_fechar` date DEFAULT NULL,
+  `hora_fechar` time DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `configuracao`
+--
+
+LOCK TABLES `configuracao` WRITE;
+/*!40000 ALTER TABLE `configuracao` DISABLE KEYS */;
+INSERT INTO `configuracao` VALUES (2,80,70,'ATENDIMENTO','2026-12-04','16:13:55','2026-12-04','16:13:53');
+/*!40000 ALTER TABLE `configuracao` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -68,7 +98,7 @@ CREATE TABLE `conta` (
 
 LOCK TABLES `conta` WRITE;
 /*!40000 ALTER TABLE `conta` DISABLE KEYS */;
-INSERT INTO `conta` VALUES (1,1,'2026-11-29','18:54:00','05241920308'),(120,1,'2026-11-29','19:26:00','12345678910');
+INSERT INTO `conta` VALUES (1,0,'2026-11-29','18:54:00','05241920308'),(2,1,'2026-12-04','14:37:00','11111111113'),(120,0,'2026-11-29','19:26:00','12345678910'),(666,1,'2026-12-04','14:32:00','99999999999'),(888,1,'2026-12-04','15:16:00','11111111114');
 /*!40000 ALTER TABLE `conta` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -80,7 +110,7 @@ DROP TABLE IF EXISTS `forma_pagamento`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `forma_pagamento` (
-  `id` int NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
   `forma` varchar(45) NOT NULL,
   `valor` float NOT NULL,
   `ativo` tinyint NOT NULL,
@@ -88,7 +118,7 @@ CREATE TABLE `forma_pagamento` (
   PRIMARY KEY (`id`),
   KEY `conta_num_idx` (`conta_num`),
   CONSTRAINT `conta_num` FOREIGN KEY (`conta_num`) REFERENCES `conta` (`num`) ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -97,6 +127,7 @@ CREATE TABLE `forma_pagamento` (
 
 LOCK TABLES `forma_pagamento` WRITE;
 /*!40000 ALTER TABLE `forma_pagamento` DISABLE KEYS */;
+INSERT INTO `forma_pagamento` VALUES (1,'CREDITO',20,1,120),(2,'ESPECIE',80,1,120),(3,'PIX',914.72,1,120),(4,'CREDITO',70,1,888),(6,'CREDITO',150.15,1,1);
 /*!40000 ALTER TABLE `forma_pagamento` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -108,27 +139,33 @@ DROP TABLE IF EXISTS `item_da_conta`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `item_da_conta` (
-  `id` int NOT NULL,
-  `status` varchar(45) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `status` varchar(45) DEFAULT NULL,
   `quant` int NOT NULL,
-  `data_solicitacao` date NOT NULL,
-  `hora_solicitacao` time NOT NULL,
-  `data_receb_cozinha` date NOT NULL,
-  `hora_receb_cozinha` time NOT NULL,
-  `data_entrega_cozinha` date NOT NULL,
-  `hora_entrega_cozinha` time NOT NULL,
-  `data_receb_bar` date NOT NULL,
-  `hora_receb_bar` time NOT NULL,
-  `data_entrega_bar` date NOT NULL,
-  `hora_entrega_bar` time NOT NULL,
+  `data_solicitacao` date DEFAULT NULL,
+  `hora_solicitacao` time DEFAULT NULL,
+  `data_receb_cozinha` date DEFAULT NULL,
+  `hora_receb_cozinha` time DEFAULT NULL,
+  `data_entrega_cozinha` date DEFAULT NULL,
+  `hora_entrega_cozinha` time DEFAULT NULL,
+  `data_receb_bar` date DEFAULT NULL,
+  `hora_receb_bar` time DEFAULT NULL,
+  `data_entrega_bar` date DEFAULT NULL,
+  `hora_entrega_bar` time DEFAULT NULL,
   `conta_num` int NOT NULL,
-  `item_de_cardapio_cod` int NOT NULL,
+  `item_de_cardapio_cod` int DEFAULT NULL,
+  `descricao` varchar(50) NOT NULL,
+  `valor_especial` float DEFAULT NULL,
+  `ativo` tinyint NOT NULL DEFAULT '1',
+  `garcom_cod` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `conta_num_idx` (`conta_num`),
   KEY `item_de_cardapio_cod_idx` (`item_de_cardapio_cod`),
-  CONSTRAINT `conta_num_` FOREIGN KEY (`conta_num`) REFERENCES `conta` (`num`) ON UPDATE CASCADE,
+  KEY `garcom_cod_idx` (`garcom_cod`),
+  CONSTRAINT `conta_num_` FOREIGN KEY (`conta_num`) REFERENCES `conta` (`num`),
+  CONSTRAINT `garcom_cod` FOREIGN KEY (`garcom_cod`) REFERENCES `usuario` (`cod`) ON UPDATE CASCADE,
   CONSTRAINT `item_de_cardapio_cod` FOREIGN KEY (`item_de_cardapio_cod`) REFERENCES `item_de_cardapio` (`cod`) ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -137,6 +174,7 @@ CREATE TABLE `item_da_conta` (
 
 LOCK TABLES `item_da_conta` WRITE;
 /*!40000 ALTER TABLE `item_da_conta` DISABLE KEYS */;
+INSERT INTO `item_da_conta` VALUES (11,NULL,1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,120,NULL,'gorjeta',28.72,1,NULL),(12,'ENTREGUE',6,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,120,6789,'Bebida',0,1,NULL),(13,'ENTREGUE',20,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,120,10,'Cerveja',0,1,NULL),(14,'ENTREGUE',4,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,120,6565,'Filé',0,1,NULL),(15,NULL,1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,1,NULL,'gorjeta',0.15,1,NULL),(16,'ENTREGUE',2,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,1,6789,'Bebida',0,1,NULL),(17,'ENTREGUE',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,1,6789,'Bebida',0,1,NULL),(18,NULL,1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,888,NULL,'Entrada',70,1,NULL),(19,NULL,1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,2,NULL,'gorjeta',0.1,1,NULL),(20,'ENTREGUE',2,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,2,6789,'Bebida',NULL,1,NULL);
 /*!40000 ALTER TABLE `item_da_conta` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -149,9 +187,10 @@ DROP TABLE IF EXISTS `item_de_cardapio`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `item_de_cardapio` (
   `cod` int NOT NULL,
-  `desc` text NOT NULL,
+  `descricao` text NOT NULL,
   `valor` float NOT NULL,
   `tipo_de_item_cod` int NOT NULL,
+  `ativo` tinyint NOT NULL DEFAULT '1',
   PRIMARY KEY (`cod`),
   KEY `tipo_de_item_cod_idx` (`tipo_de_item_cod`),
   CONSTRAINT `tipo_de_item_cod` FOREIGN KEY (`tipo_de_item_cod`) REFERENCES `tipo_de_item` (`cod`) ON UPDATE CASCADE
@@ -164,6 +203,7 @@ CREATE TABLE `item_de_cardapio` (
 
 LOCK TABLES `item_de_cardapio` WRITE;
 /*!40000 ALTER TABLE `item_de_cardapio` DISABLE KEYS */;
+INSERT INTO `item_de_cardapio` VALUES (10,'Cerveja',20.5,20,1),(6565,'Filé',69,6565,1),(6789,'Bebida',50,12,1),(8900,'Rayron daviah',56,1234,1);
 /*!40000 ALTER TABLE `item_de_cardapio` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -179,6 +219,7 @@ CREATE TABLE `tipo_de_item` (
   `descricao` text NOT NULL,
   `gorjeta` float NOT NULL,
   `cozinha` tinyint NOT NULL,
+  `ativo` tinyint NOT NULL DEFAULT '1',
   PRIMARY KEY (`cod`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -189,7 +230,7 @@ CREATE TABLE `tipo_de_item` (
 
 LOCK TABLES `tipo_de_item` WRITE;
 /*!40000 ALTER TABLE `tipo_de_item` DISABLE KEYS */;
-INSERT INTO `tipo_de_item` VALUES (10,'Bebida',0.1,0),(20,'Cerveja',0.2,1);
+INSERT INTO `tipo_de_item` VALUES (12,'Sexo',0.1,0,1),(20,'Cerveja',0.2,1,1),(1234,'Bebida',10,0,1),(6565,'Filé',10,1,1);
 /*!40000 ALTER TABLE `tipo_de_item` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -216,7 +257,7 @@ CREATE TABLE `usuario` (
 
 LOCK TABLES `usuario` WRITE;
 /*!40000 ALTER TABLE `usuario` DISABLE KEYS */;
-INSERT INTO `usuario` VALUES (1010,'Raryon','rayron','1234','garcom'),(1011,'Raryon','rayron','1234','garcom');
+INSERT INTO `usuario` VALUES (1010,'Raryon','rayron@davi','1234','GARCOM'),(1234,'Carlos','carlos@gmail.com','1234','ADMINISTRADOR'),(2020,'Celso','carlos@gmail.com','1234','ATENDENTE_BALCAO'),(5678,'Eduardo','eduardo@gmail.com','4567','GARCOM');
 /*!40000 ALTER TABLE `usuario` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -229,4 +270,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-29 21:44:34
+-- Dump completed on 2026-12-04 19:04:00
