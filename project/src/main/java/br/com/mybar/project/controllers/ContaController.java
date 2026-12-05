@@ -97,56 +97,48 @@ public class ContaController{
 		garcom.setTipo("GARCOM");
 		Conta conta = contaDto.getConta();
 		conta.setStatus(true);
-		Cliente cliente = contaDto.getCliente();
+		Cliente cliente_ = contaDto.getCliente();
 		
 		//verifica Senha do garcom
 		Usuario garcom2 = usuarioService.findByCod(contaDto.getGarcom().getCod()).get();
 		if (!(garcom2.checkUsuario(garcom))) return;
+		Optional<Cliente> cliente_optional = clienteService.findByCpf(cliente_.getCpf());
 		
-		//verifica se ja nao existe
+		//verifica se o cliente nao tem conta aberta
 		if (!(contaService.findById(conta.getNum()).isEmpty())) return;
-		if (!(clienteService.findByCpf(cliente.getCpf()).isEmpty())) return;
-		
-		ItemDaConta entrada = new ItemDaConta();
-		Configuracao config = configService.getAll().getLast();
-		
-		float entrada_valor;
-		if (cliente.getSexo().equalsIgnoreCase("MASCULINO")) {
-			entrada_valor = config.getValor_ingresso_masc();
-		}else {
-			entrada_valor = config.getValor_ingresso_fem();
+		if (!(cliente_optional.isEmpty())) {
+			Cliente cliente = cliente_optional.orElseThrow();
+			for (Conta c: cliente.getContas()) {
+				if (c.getStatus() == true) return;
+			}
 		}
 		
-		entrada.setDescricao("Entrada");
-		entrada.setQuant(1);
-		entrada.setValor_especial(entrada_valor);
-		entrada.setAtivo(true);
-		conta.setCliente(cliente);
-		entrada.setConta(conta);
+		conta.setCliente(cliente_);
 		
-		clienteService.criar(cliente);
+		clienteService.criar(cliente_);
 		contaService.criar(conta);
-		itemDaContaService.criar(entrada);
 	}
 	
 	// ver melhor Depois
 	@PutMapping
 	public Conta editar(@RequestBody ContaDto contaDto) {
 		Usuario garcom = contaDto.getGarcom();
+		garcom.setTipo("GARCOM");
 		Conta conta = contaDto.getConta();
+		conta.setStatus(true);
 		Cliente cliente = contaDto.getCliente();
-		
+		System.out.println(cliente.getSexo());
 		//verifica Senha do garcom
 		Usuario garcom2 = usuarioService.findByCod(contaDto.getGarcom().getCod()).get();
 		if (!(garcom2.checkUsuario(garcom))) return null;
 		
 		//verifica se existe
-		if (contaService.findById(conta.getNum()).get() == null) return null;
-		
+		if (contaService.findById(conta.getNum()).isEmpty()) return null;
+		System.out.println("oi");
 		conta.setCliente(cliente);
 		clienteService.editar(cliente);
 		
-		return contaService.criar(conta);
+		return contaService.editar(conta);
 		
 	}
 	
@@ -157,6 +149,7 @@ public class ContaController{
 		conta.setStatus(false);
 		for (ItemDaConta i: conta.getItens()) {
 			i.setAtivo(false);
+			itemDaContaService.editar(i);
 		}
 		return ResponseEntity.status(201).body(contaService.editar(conta));
 	}
@@ -166,9 +159,9 @@ public class ContaController{
 		Conta conta = contaService.findById(num).orElseThrow();
 		
 		//verifica se ta aberta ou se ainda tem itens
-		if (conta.getStatus() == true) return null;
+		if (conta.getStatus() == false) return null;
 		for (ItemDaConta i: conta.getItens()) {
-			if (i.getValor_especial() == null || i.getValor_especial() == 0) {
+			if (!(i.getDescricao().equalsIgnoreCase("Entrada") || i.getDescricao().equalsIgnoreCase("Gorjeta"))) {
 				if (i.getAtivo()) return null;
 			}
 		}

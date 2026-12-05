@@ -42,7 +42,10 @@ public class TipoDeItemController{
 	
 	@PostMapping
 	public ResponseEntity<TipoDeItem> criar(@RequestBody TipoDeItem item) {
-		//verifica se ja existe item com esse codigo
+		//nao deixa criar como nome gorjeta ou entrada
+		if (item.getDescricao().equalsIgnoreCase("Gorjeta") || 
+				item.getDescricao().equalsIgnoreCase("Entrada")) return null;
+		
 		if (!(tipoDeItemService.findById(item.getCod()).isEmpty())) return null;
 		
 		return ResponseEntity.status(201).body(tipoDeItemService.criar(item));

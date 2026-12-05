@@ -50,15 +50,15 @@ public class RelatorioController {
             if (c.getItens() != null) {
                 for (ItemDaConta ic : c.getItens()) {
                     if ("Entrada".equalsIgnoreCase(ic.getDescricao())) {
-                        totalIngressos += ic.getValor_especial() * ic.getQuant();
+                        totalIngressos += ic.getValor() * ic.getQuant();
+                    }else if ("Gorjeta".equalsIgnoreCase(ic.getDescricao())) {
+                    	totalGorjetas += ic.getValor();
+                    	
                     } else if (ic.getItemDeCardapio() != null) {
-                        float sub = ic.getItemDeCardapio().getValor() * ic.getQuant();
+                        float sub = ic.getValor() * ic.getQuant();
                         String tipoDesc = ic.getItemDeCardapio().getTipoItem() != null
                                 ? ic.getItemDeCardapio().getTipoItem().getDescricao() : "Outros";
                         porTipo.merge(tipoDesc, sub, Float::sum);
-                        float pct = ic.getItemDeCardapio().getTipoItem() != null
-                                ? ic.getItemDeCardapio().getTipoItem().getGorjeta() : 0f;
-                        totalGorjetas += sub * (pct / 100f);
                     }
                 }
             }

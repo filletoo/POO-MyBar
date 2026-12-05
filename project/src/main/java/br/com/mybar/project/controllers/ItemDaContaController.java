@@ -71,7 +71,6 @@ public class ItemDaContaController{
 		//verifica tipo
 		ItemDeCardapio tipo = cardapioService.findById(cod_cardapio).orElseThrow();
 		
-		
 		//verifica o garcom
 		Usuario garcom2 = usuarioService.findByCod(garcom.getCod()).orElseThrow();
 		System.out.println(garcom2.getTipo());
@@ -80,33 +79,16 @@ public class ItemDaContaController{
 			System.out.println("deu errado");
 			return ResponseEntity.status(422).build();
 		}
-		System.out.println("oi");
 		
-		List<ItemDaConta> gorjeta_ = itemDaContaService.findByDescricaoAndConta("gorjeta", conta.getNum());
-		ItemDaConta gorjeta;
-		float valor_a_adicionar = (quant*tipo.getValor())*(tipo.getTipoItem().getGorjeta()/100);
-		
-		if (gorjeta_.size() == 0) {
-			gorjeta = new ItemDaConta();
-			gorjeta.setDescricao("gorjeta");
-			gorjeta.setQuant(1);
-			gorjeta.setConta(conta);
-			gorjeta.setValor_especial(0f);
-		}else {
-			gorjeta = gorjeta_.getFirst();
-		}
-		
-		gorjeta.setValor_especial(gorjeta.getValor_especial() + valor_a_adicionar);
-		gorjeta.setAtivo(true);
 		ItemDaConta item = new ItemDaConta();
 		item.setDescricao(tipo.getDescricao());
 		item.setConta(conta);
 		item.setQuant(quant);
 		item.setStatus("SOLICITADO");
 		item.setAtivo(true);
+		item.setValor(tipo.getValor());
 		item.setItemDeCardapio(tipo);
 		
-		itemDaContaService.editar(gorjeta);
 		ResponseEntity<ItemDaConta> reposta = ResponseEntity.status(201).body(itemDaContaService.criar(item));
 		return reposta;
 	}

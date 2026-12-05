@@ -71,7 +71,7 @@ public class OperacaoController{
 	//falta calcular a gorjeta
 	//editar o status do item
 	@PostMapping("/cozinha/pedidos/{id}/receber")
-	public ResponseEntity<ItemDaConta> receber(
+	public ResponseEntity<ItemDaConta> cozinhaReceber(
 	        @PathVariable Integer id) {
 		ItemDaConta item = itemDaContaService.findById(id).orElseThrow();
 		String orgStatus = item.getStatus();
@@ -96,28 +96,27 @@ public class OperacaoController{
 	}
 	
 	@PostMapping("/cozinha/pedidos/{id}/entregar")
-	public ResponseEntity<ItemDaConta> entregar(
-	        @PathVariable Integer id, @RequestBody Map<String, Object> body) {
+	public ResponseEntity<ItemDaConta> conzinhaEntregar(
+	        @PathVariable Integer id) {
 		ItemDaConta item = itemDaContaService.findById(id).orElseThrow();
-		Integer codGarcom =  Integer.parseInt(body.get("codigoGarcom").toString());
-		Integer codAtendente =  Integer.parseInt(body.get("codigoAtendente").toString());
-		String senhaAtendente = body.get("senhaAtendente").toString();
+		String orgStatus = item.getStatus();
+		
+		Boolean permitido = orgStatus.equals("RECEBIDO"); 
 							
-		Usuario garcom = usuarioService.findByCod(codGarcom).orElseThrow();
-		Usuario atendente = usuarioService.findByCod(codAtendente).orElseThrow();
 		
-		if (!(garcom.getTipo().equals("GARCOM"))) return null;
-		if (!(atendente.getTipo().equals("ATENDENTE_BALCAO"))) return null;
-		
-		if (!(atendente.checkSenha(senhaAtendente))) return null;
 		//salvar as datas e horas
 		//verificar se é permitido fazer a mudança
-		item.setData_entrega_bar(item.getData_entrega_bar());
-		item.setHora_entrega_bar(item.getHora_entrega_bar());
+		if (permitido) {
+
+			item.setData_entrega_bar(item.getData_entrega_bar());
+			item.setHora_entrega_bar(item.getHora_entrega_bar());
+			
+			item.setStatus("ENTREGUE");
+			
+			return ResponseEntity.ok(itemDaContaService.editar(item));
+		}
 		
-		item.setStatus("ENTREGUE");
-		item.setGarcomRecebeu(garcom);
-		return ResponseEntity.ok(itemDaContaService.editar(item));
+		return ResponseEntity.status(422).build();
 		
 	}
 	
@@ -151,26 +150,27 @@ public class OperacaoController{
 	
 	@PostMapping("/entregas/pedidos/{id}/entregar")
 	public ResponseEntity<ItemDaConta> balcaoEntregar(
-	        @PathVariable Integer id) {
+	        @PathVariable Integer id, Map<String, Object> body) {
 		ItemDaConta item = itemDaContaService.findById(id).orElseThrow();
-		String orgStatus = item.getStatus();
-		
-		Boolean permitido = orgStatus.equals("RECEBIDO"); 
+		Integer codGarcom =  Integer.parseInt(body.get("codigoGarcom").toString());
+		Integer codAtendente =  Integer.parseInt(body.get("codigoAtendente").toString());
+		String senhaAtendente = body.get("senhaAtendente").toString();
 							
+		Usuario garcom = usuarioService.findByCod(codGarcom).orElseThrow();
+		Usuario atendente = usuarioService.findByCod(codAtendente).orElseThrow();
 		
+		if (!(garcom.getTipo().equals("GARCOM"))) return null;
+		if (!(atendente.getTipo().equals("ATENDENTE_BALCAO"))) return null;
+		
+		if (!(atendente.checkSenha(senhaAtendente))) return null;
 		//salvar as datas e horas
 		//verificar se é permitido fazer a mudança
-		if (permitido) {
-
-			item.setData_entrega_bar(item.getData_entrega_bar());
-			item.setHora_entrega_bar(item.getHora_entrega_bar());
-			
-			item.setStatus("ENTREGUE");
-			
-			return ResponseEntity.ok(itemDaContaService.editar(item));
-		}
+		item.setData_entrega_bar(item.getData_entrega_bar());
+		item.setHora_entrega_bar(item.getHora_entrega_bar());
 		
-		return ResponseEntity.status(422).build();
+		item.setStatus("ENTREGUE");
+		item.setGarcomRecebeu(garcom);
+		return ResponseEntity.ok(itemDaContaService.editar(item));
 		
 	}
 	/*@PutMapping("/{id}")

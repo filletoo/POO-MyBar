@@ -23,8 +23,10 @@ import br.com.mybar.project.models.Conta;
 import br.com.mybar.project.models.FormaPagamento;
 import br.com.mybar.project.models.ItemDaConta;
 import br.com.mybar.project.models.Usuario;
+import br.com.mybar.project.services.ConfiguracaoService;
 import br.com.mybar.project.services.ContaService;
 import br.com.mybar.project.services.FormaPagamentoService;
+import br.com.mybar.project.services.ItemDaContaService;
 import br.com.mybar.project.services.UsuarioService;
 
 @RestController
@@ -34,27 +36,29 @@ public class PagamentoController{
 	private FormaPagamentoService formaPagamentoService;
 	private UsuarioService usuarioService;
 	private ContaService contaService;
+	private ConfiguracaoService configService;
+	private ItemDaContaService itemDaContaService;
 	
 	public PagamentoController(FormaPagamentoService formaPagamentoService, UsuarioService usuarioService,
-					ContaService contaService) {
+					ContaService contaService, ConfiguracaoService configService, ItemDaContaService itemDaContaService) {
 		this.formaPagamentoService = formaPagamentoService;
 		this.usuarioService = usuarioService;
 		this.contaService = contaService;
+		this.configService = configService;
+		this.itemDaContaService = itemDaContaService;
 	}
 	
 	@GetMapping("/contas/{num}/fechamento")
 	public ResponseEntity<Map<String, Object>> resumoFechamento(@PathVariable Integer num) {
 		Conta conta = contaService.findById(num).orElseThrow();
 		Map<String, Object> resumo = new LinkedHashMap<>();
+		
+		calcularEntrada(num);
+		calcularGorjeta(num);
+		
 		Float valor_total = 0f, total_pagamentos = 0f;
 		for (ItemDaConta i: conta.getItens()) {
-			if (i.getValor_especial() == null || i.getValor_especial() == 0) {
-				System.out.println("oi");
-				valor_total += (i.getItemDeCardapio().getValor())*i.getQuant();
-			}else {
-				System.out.println("bye");
-				valor_total += i.getValor_especial();
-			}
+				valor_total += (i.getValor())*i.getQuant();
 		}
 		
 		for (FormaPagamento p: conta.getFormasPagamento()) {
@@ -68,10 +72,60 @@ public class PagamentoController{
 		return ResponseEntity.status(200).body(resumo);
 	}
 	
-	/*@GetMapping("/{conta_num}")
-	public ResponseEntity<List<FormaPagamento>> findByConta(Integer num) {
-		return ResponseEntity.status(200).body(formaPagamentoService.listar());
-	}*/
+	public ItemDaConta calcularEntrada(Integer conta_num) {
+		Conta conta = contaService.findById(conta_num).orElseThrow();
+		Cliente cliente = conta.getCliente();
+		Configuracao config = configService.getAll().getLast();
+		
+		float entrada_valor;
+		if (cliente.getSexo().equalsIgnoreCase("MASCULINO")) {
+			entrada_valor = config.getValor_ingresso_masc();
+		}else {
+			entrada_valor = config.getValor_ingresso_fem();
+		}
+		
+		ItemDaConta entrada;
+		List<ItemDaConta> entradas = itemDaContaService.findByDescricaoAndConta("Entrada", conta_num);
+		if (entradas.size() == 0) {
+			entrada = new ItemDaConta();
+			entrada.setDescricao("Entrada");
+			entrada.setQuant(1);
+			entrada.setAtivo(true);
+			entrada.setConta(conta);
+		}else {
+			entrada = entradas.getFirst();
+		}
+		
+		entrada.setValor(entrada_valor);
+		return itemDaContaService.editar(entrada);
+	}
+	
+	public ItemDaConta calcularGorjeta(Integer conta_num) {
+		Conta conta = contaService.findById(conta_num).orElseThrow();
+		Configuracao config = configService.getAll().getLast();
+		
+		Float gorjeta_valor = 0f;
+		ItemDaConta gorjeta;
+		List<ItemDaConta> gorjetas = itemDaContaService.findByDescricaoAndConta("Gorjeta", conta_num);
+		if (gorjetas.size() == 0) {
+			gorjeta = new ItemDaConta();
+			gorjeta.setDescricao("Gorjeta");
+			gorjeta.setQuant(1);
+			gorjeta.setAtivo(true);
+			gorjeta.setConta(conta);
+		}else {
+			gorjeta = gorjetas.getFirst();
+		}
+		
+		for (ItemDaConta i: conta.getItens()) {
+			if (!(i.getDescricao().equalsIgnoreCase("Entrada") || i.getDescricao().equalsIgnoreCase("Gorjeta"))) {
+				gorjeta_valor += (i.getValor()*i.getQuant())*(i.getItemDeCardapio().getTipoItem().getGorjeta() / 100);
+			}
+		}
+		
+		gorjeta.setValor(gorjeta_valor);
+		return itemDaContaService.editar(gorjeta);
+	}
 	
 	//tem que colocar pra receber o garcom depois
 	@PostMapping("/contas/{num}/pagamentos")

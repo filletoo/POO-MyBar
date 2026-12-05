@@ -60,9 +60,13 @@ public class ItemDeCardapioController{
 		ItemDeCardapio item = item_.getItemDeCardapio();
 		Integer cod_tipoDeItem = item_.getCod_tipoDeItem();
 		
+		//nao deixa criar como nome gorjeta ou entrada
+		if (item.getDescricao().equalsIgnoreCase("Gorjeta") || 
+				item.getDescricao().equalsIgnoreCase("Entrada")) return null;
+		
 		//verifica se ja nao existe
 		if (!(itemDeCardapioService.findById(item.getCod()).isEmpty())) return null;
-		System.out.println(cod_tipoDeItem);
+			
 		TipoDeItem tipo = tipoDeItemService.findById(cod_tipoDeItem).orElseThrow();
 		item.setTipoItem(tipo);
 		

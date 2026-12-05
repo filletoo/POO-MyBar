@@ -39,8 +39,8 @@ public class ItemDaConta {
 	@Column(name = "descricao", nullable = false)
 	private String descricao;
 	
-	@Column(name = "valor_especial")
-	private Float valor_especial;
+	@Column(name = "valor", nullable = false)
+	private Float valor;
 	
 	//@Email(message = "Insira um email válido")
 	//@NotBlank(message = "O email é obrigatório")
