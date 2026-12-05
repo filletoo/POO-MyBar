@@ -399,7 +399,8 @@ async function buscarItemCardapioPorCodigo() {
 
 async function renderTabelaItensDaConta(conta) {
     const tbody = document.getElementById("tabelaItensContaBody");
-    const itens = (await api.get(`/contas/${conta.num}/itens`)).filter(i => i.ativo === true);
+    const itens = (await api.get(`/contas/${conta.num}/itens`)).filter(i => i.ativo === true && 
+        i.descricao !== "Entrada" && i.descricao !== "Gorjeta");
 
     if (itens.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Nenhum item lançado nesta conta.</td></tr>`;
@@ -411,7 +412,7 @@ async function renderTabelaItensDaConta(conta) {
             <td><strong>${ic.itemDeCardapio?.cod || "-"}</strong></td>
             <td>${ic.itemDeCardapio?.descricao || ic.descricao}</td>
             <td>${ic.quant}</td>
-            <td>R$ ${Number(ic.itemDeCardapio?.valor || ic.valor_especial).toFixed(2)}</td>
+            <td>R$ ${Number(ic.valor || ic.valor_especial).toFixed(2)}</td>
             <td><span class="badge bg-info text-dark">${ic.status || "SOLICITADO"}</span></td>
             <td>
                 <button class="btn btn-sm btn-danger" onclick="abrirModalExclusaoItem(${conta.num}, ${ic.id})">
@@ -492,7 +493,7 @@ async function renderTelaFecharConta(contaId) {
             <td><strong>${item.itemDeCardapio?.cod || "-"}</strong></td>
             <td>${item.descricao}</td>
             <td>${item.quant}</td>
-            <td>R$ ${Number(item.itemDeCardapio?.valor || item.valor_especial).toFixed(2)}</td>
+            <td>R$ ${Number(item.valor || item.valor_especial).toFixed(2)}</td>
         </tr>
     `).join("");
 
