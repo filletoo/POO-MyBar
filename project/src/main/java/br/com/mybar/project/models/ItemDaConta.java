@@ -80,7 +80,7 @@ public class ItemDaConta {
 	private LocalTime hora_entrega_bar;
 	
 	@Column(name = "ativo")
-	private Boolean ativo;
+	private Boolean ativo = true;
 	
 	@ManyToOne
 	@JoinColumn(name = "conta_num")

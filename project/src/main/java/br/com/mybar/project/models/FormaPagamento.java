@@ -34,7 +34,7 @@ public class FormaPagamento {
 	
 	//@NotBlank(message = "A senha é obrigatória")
 	@Column(name = "ativo", nullable = false)
-	private Boolean ativo;
+	private Boolean ativo = true;
 	
 	@ManyToOne
 	@JoinColumn(name = "conta_num")

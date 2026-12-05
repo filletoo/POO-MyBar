@@ -36,6 +36,9 @@ public class ItemDeCardapio {
 	@Column(name = "valor", nullable = false)
 	private float valor;
 	
+	@Column(name = "ativo", nullable = false)
+	private Boolean ativo = true;
+	
 	@ManyToOne
 	@JoinColumn(name = "tipo_de_item_cod")
 	//@JsonBackReference("cardapio-tipo")

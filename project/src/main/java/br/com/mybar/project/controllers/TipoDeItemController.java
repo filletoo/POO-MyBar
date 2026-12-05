@@ -63,7 +63,10 @@ public class TipoDeItemController{
 		
 		//verifica se nao ta associado com alguem
 		for (ItemDeCardapio p: item.getItensDeCardapio()) {
-			if (p.getItensDaConta().size() != 0) return null;
+			if (p.getItensDaConta().size() != 0) {
+				item.setAtivo(false);
+				return null;
+			}
 		}
 		
 		tipoDeItemService.excluir(id);

@@ -144,39 +144,6 @@ public class ItemDaContaController{
 		
 	}
 	
-	@PatchMapping("/balcao/{cod}")
-	public ResponseEntity<ItemDaConta> atualizarStatusBalcao(
-	        @PathVariable Integer cod,
-	        @RequestBody ItemDaConta item) {
-		
-		ItemDaConta original = itemDaContaService.findById(cod).orElseThrow();
-		String orgStatus = original.getStatus();
-		String novoStatus = item.getStatus();
-		
-		Boolean permitido = (novoStatus.equals("recebido") && orgStatus.equals("solicitado")) 
-							|| (novoStatus.equals("entregue") && orgStatus.equals("recebido"));
-		
-		//salvar as datas e horas
-		//verificar se é permitido fazer a mudança
-		if (permitido) {
-			if (novoStatus.equals("recebido")) {
-				original.setData_receb_bar(item.getData_receb_bar());
-				original.setHora_receb_bar(item.getHora_receb_bar());
-			}
-			else if (novoStatus.equals("entregue")) {
-				original.setData_entrega_bar(item.getData_entrega_bar());
-				original.setHora_entrega_bar(item.getHora_entrega_bar());
-			}
-			
-			original.setStatus(novoStatus);
-			
-			return ResponseEntity.ok(itemDaContaService.editar(original));
-		}
-		
-		return ResponseEntity.status(422).build();
-		
-	}
-	
 	/*@PutMapping("/{id}")
 	public ResponseEntity<ItemDaConta> editar(@PathVariable Integer num, @RequestBody ItemDaContaDto item_) {
 		ItemDaConta item = item_.getItemDaConta();
@@ -221,7 +188,7 @@ public class ItemDaContaController{
 	public ResponseEntity<?> excluir(@PathVariable Integer id, @RequestBody Usuario usuario) {
 		System.out.println(id);
 		Usuario temp = usuarioService.buscaPorNome(usuario.getNome()).getFirst();
-		if (!(temp.getTipo().equals("ADMINISTRADOR"))) return null;
+		if (!(temp.getTipo().equalsIgnoreCase("ADMINISTRADOR"))) return null;
 		//checa senha
 		if (temp.checkSenha(usuario.getSenha())) {
 			itemDaContaService.excluir(id);

@@ -33,7 +33,7 @@ public class Conta {
 	//@NotBlank(message = "O nome é obrigatório")
 	//@Size(min = 3, message = "O nome deve ter no mínimo 3 caracteres")
 	@Column(name = "status", nullable = false)
-	private Boolean status;
+	private Boolean status = true;
 	
 	//@Email(message = "Insira um email válido")
 	//@NotBlank(message = "O email é obrigatório")

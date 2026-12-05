@@ -38,6 +38,9 @@ public class TipoDeItem {
 	@Column(name = "cozinha", nullable = false)
 	private Boolean cozinha;
 	
+	@Column(name = "ativo", nullable = false)
+	private Boolean ativo = true;
+	
 	@OneToMany(mappedBy = "tipoItem", cascade = CascadeType.ALL)
 	//@JsonManagedReference("cardapio-tipo")
 	@JsonIgnore
