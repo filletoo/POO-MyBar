@@ -88,7 +88,7 @@ async function carregarListaContas() {
                 <td>
                     <button class="btn btn-sm btn-info text-white btn-acao" onclick="abrirModalConta('visualizar', ${c.num})">Visualizar</button>
                     <button class="btn btn-sm btn-warning btn-acao" onclick="abrirModalConta('editar', ${c.num})" ${!isAberta ? "disabled" : ""}>Alterar</button>
-                    <button class="btn btn-sm btn-danger btn-acao" onclick="excluirConta(${c.num})" ${isAberta ? "disabled" : ""}>Excluir</button>
+                    <button class="btn btn-sm btn-danger btn-acao" onclick="excluirConta(${c.num})" ${!isAberta ? "disabled" : ""}>Excluir</button>
                     <button class="btn btn-sm btn-primary btn-acao" onclick="navegarPara('lancar-item', ${c.num})" ${!isAberta ? "disabled" : ""}>Lançar Item</button>
                     <button class="btn btn-sm btn-dark btn-acao" onclick="navegarPara('fechar-conta', ${c.num})" ${!isAberta ? "disabled" : ""}>Fechar Conta</button>
                 </td>
