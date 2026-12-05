@@ -412,7 +412,7 @@ async function renderTabelaItensDaConta(conta) {
             <td><strong>${ic.itemDeCardapio?.cod || "-"}</strong></td>
             <td>${ic.itemDeCardapio?.descricao || ic.descricao}</td>
             <td>${ic.quant}</td>
-            <td>R$ ${Number(ic.valor || ic.valor_especial).toFixed(2)}</td>
+            <td>R$ ${Number(ic.valor).toFixed(2)}</td>
             <td><span class="badge bg-info text-dark">${ic.status || "SOLICITADO"}</span></td>
             <td>
                 <button class="btn btn-sm btn-danger" onclick="abrirModalExclusaoItem(${conta.num}, ${ic.id})">
@@ -483,6 +483,7 @@ function abrirModalExclusaoItem(contaId, itemContaId) {
 async function renderTelaFecharConta(contaId) {
     // O endpoint /fechamento retorna a conta já com o cálculo de Entrada (0010) e Gorjeta (9000)
     const resumo = await api.get(`/contas/${contaId}/fechamento`);
+    const conta = (await api.get(`/contas?num=${contaId}`))[0];
 
     const valorTotal = Number(resumo.valorTotal || 0);
     const totalPagamentos = Number(resumo.totalPagamentos || 0);
@@ -493,7 +494,7 @@ async function renderTelaFecharConta(contaId) {
             <td><strong>${item.itemDeCardapio?.cod || "-"}</strong></td>
             <td>${item.descricao}</td>
             <td>${item.quant}</td>
-            <td>R$ ${Number(item.valor || item.valor_especial).toFixed(2)}</td>
+            <td>R$ ${Number(item.valor).toFixed(2)}</td>
         </tr>
     `).join("");
 
@@ -527,15 +528,15 @@ async function renderTelaFecharConta(contaId) {
                 <div class="row g-3 mb-3">
                     <div class="col-md-2">
                         <label class="form-label">Número*</label>
-                        <input type="text" class="form-control bg-light" value="${resumo.numero}" readonly>
+                        <input type="text" class="form-control bg-light" value="${conta.num}" readonly>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label">CPF*</label>
-                        <input type="text" class="form-control bg-light" value="${resumo.cpf || ""}" readonly>
+                        <input type="text" class="form-control bg-light" value="${conta.cliente?.cpf || ""}" readonly>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Nome*</label>
-                        <input type="text" class="form-control bg-light" value="${resumo.nome || ""}" readonly>
+                        <input type="text" class="form-control bg-light" value="${conta.cliente?.nome || ""}" readonly>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label fw-bold">Valor Total*</label>

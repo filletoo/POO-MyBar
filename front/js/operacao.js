@@ -61,7 +61,7 @@ async function carregarPedidosCozinha() {
     const conta = document.getElementById("buscaCozinhaConta")?.value || "";
     const status = document.getElementById("buscaCozinhaStatus")?.value || "";
     
-    const pedidos = await api.get(`/cozinha/pedidos?conta=${conta}&status=${status}`) || [];
+    const pedidos = (await api.get(`/cozinha/pedidos?conta=${conta}&status=${status}`) || []).filter(i => i.ativo);
     
     const tbody = document.getElementById("tabelaCozinhaBody");
 
