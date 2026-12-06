@@ -127,14 +127,20 @@ public class ContaController{
 		Conta conta = contaDto.getConta();
 		conta.setStatus(true);
 		Cliente cliente = contaDto.getCliente();
-		System.out.println(cliente.getSexo());
+		Integer num_antigo = contaDto.getNum_antigo();
 		//verifica Senha do garcom
 		Usuario garcom2 = usuarioService.findByCod(contaDto.getGarcom().getCod()).get();
 		if (!(garcom2.checkUsuario(garcom))) return null;
 		
 		//verifica se existe
-		if (contaService.findById(conta.getNum()).isEmpty()) return null;
-		System.out.println("oi");
+		if (contaService.findById(num_antigo).isEmpty()) return null;
+		if (!(contaService.findById(conta.getNum()).isEmpty())) return null;
+		
+		//mudar numero da conta
+		if (num_antigo != conta.getNum()) contaService.alterarNumero(num_antigo, conta.getNum());
+		
+		
+		
 		conta.setCliente(cliente);
 		clienteService.editar(cliente);
 		

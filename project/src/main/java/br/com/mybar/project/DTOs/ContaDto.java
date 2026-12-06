@@ -15,11 +15,12 @@ public class ContaDto {
 	Cliente cliente;
 	Conta conta;
 	Usuario garcom;
-	
-	public ContaDto(Cliente cliente, Conta conta, Usuario garcom) {
+	Integer num_antigo;
+	public ContaDto(Cliente cliente, Conta conta, Usuario garcom, Integer num_antigo) {
 		super();
 		this.cliente = cliente;
 		this.conta = conta;
 		this.garcom = garcom;
+		this.num_antigo = num_antigo;
 	}
 }

@@ -159,8 +159,8 @@ public class OperacaoController{
 		Usuario garcom = usuarioService.findByCod(codGarcom).orElseThrow();
 		Usuario atendente = usuarioService.findByCod(codAtendente).orElseThrow();
 		
-		if (!(garcom.getTipo().equals("GARCOM"))) return null;
-		if (!(atendente.getTipo().equals("ATENDENTE_BALCAO"))) return null;
+		if (!(garcom.getTipo().equalsIgnoreCase("GARCOM"))) return null;
+		if (!(atendente.getTipo().equalsIgnoreCase("ATENDENTE_BALCAO"))) return null;
 		
 		if (!(atendente.checkSenha(senhaAtendente))) return null;
 		//salvar as datas e horas
@@ -169,7 +169,7 @@ public class OperacaoController{
 		item.setHora_entrega_bar(item.getHora_entrega_bar());
 		
 		item.setStatus("ENTREGUE");
-		item.setGarcomRecebeu(garcom);
+		item.setGarcomEntregou(garcom);
 		return ResponseEntity.ok(itemDaContaService.editar(item));
 		
 	}

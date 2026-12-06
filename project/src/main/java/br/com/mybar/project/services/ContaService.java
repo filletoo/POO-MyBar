@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.com.mybar.project.DTOs.PesquisaContaDto;
 import br.com.mybar.project.models.Conta;
@@ -41,6 +42,11 @@ public class ContaService {
 	public Boolean excluir(Integer num) {
 		repository.deleteById(num);
 		return true;
+	}
+	
+	@Transactional
+	public int alterarNumero(Integer numAntigo, Integer numNovo) {
+		return repository.alterarNumero(numAntigo, numNovo);
 	}
 
 }

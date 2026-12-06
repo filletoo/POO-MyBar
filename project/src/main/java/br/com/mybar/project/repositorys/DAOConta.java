@@ -3,6 +3,7 @@ package br.com.mybar.project.repositorys;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -23,5 +24,9 @@ public interface DAOConta extends JpaRepository<Conta, Integer>{
 		    @Param("nome") String nome,
 		    @Param("status") Boolean status
 	);
+	
+	@Modifying
+    @Query("UPDATE Conta c SET c.num = :novoNumero WHERE c.num = :numeroAntigo")
+    public int alterarNumero(@Param("numeroAntigo") Integer numeroAntigo, @Param("novoNumero") Integer novoNumero);
 	
 }

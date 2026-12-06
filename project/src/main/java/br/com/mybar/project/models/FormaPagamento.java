@@ -41,4 +41,7 @@ public class FormaPagamento {
 	@JsonBackReference("conta-pagamentos")
 	private Conta conta;
 	
+	@ManyToOne
+	@JoinColumn(name = "quem_lancou")
+	private Usuario quemLancou;
 }

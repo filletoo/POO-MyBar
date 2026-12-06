@@ -88,10 +88,13 @@ public class ItemDaConta {
 	private Conta conta;
 	
 	@ManyToOne
-	@JoinColumn(name = "garcom_cod")
-	//@JsonBackReference("conta-itens")
-	private Usuario garcomRecebeu;
+	@JoinColumn(name = "quem_lancou_cod")
+	private Usuario quemLancou;
 	
+	@ManyToOne
+	@JoinColumn(name = "garcom_cod")
+	@JsonBackReference("conta-itens")
+	private Usuario garcomEntregou;
 	
 	@ManyToOne
 	@JoinColumn(name = "item_de_cardapio_cod")
