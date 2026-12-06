@@ -208,7 +208,9 @@ function abrirModalConta(modo, id = null) {
                 garcom: {
                     cod: parseInt(document.getElementById("contaCodigoGarcom").value),
                     senha: document.getElementById("contaSenhaGarcom").value
-                }
+                },
+                num_antigo: contaId
+
             };
 
             if (contaId) {
