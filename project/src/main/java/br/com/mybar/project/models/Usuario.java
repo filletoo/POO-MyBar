@@ -57,17 +57,21 @@ public class Usuario {
 		
 	}
 	
-	@OneToMany(mappedBy = "quemLancou", cascade = CascadeType.ALL)
+	@OneToMany(mappedBy = "garcomLancou", cascade = CascadeType.ALL)
 	@JsonIgnore
-    private List<ItemDaConta> itensLancados;
+    private List<ItemDaConta> garcomItensLancados;
 	
 	@OneToMany(mappedBy = "quemLancou", cascade = CascadeType.ALL)
 	@JsonIgnore
-    private List<ItemDaConta> pagamentosLancados;
+    private List<FormaPagamento> garcomPagamentosLancados;
 	
 	@OneToMany(mappedBy = "garcomEntregou", cascade = CascadeType.ALL)
 	@JsonIgnore
-    private List<ItemDaConta> itensEntregues;
+    private List<ItemDaConta> garcomItensEntregues;
+	
+	@OneToMany(mappedBy = "atendenteEntregou", cascade = CascadeType.ALL)
+	@JsonIgnore
+    private List<ItemDaConta> atendenteItensEntregues;
 	
 	@OneToMany(mappedBy = "quemAbriu", cascade = CascadeType.ALL)
 	@JsonIgnore

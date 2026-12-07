@@ -1,6 +1,7 @@
 package br.com.mybar.project.controllers;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import org.springframework.http.ResponseEntity;
@@ -92,89 +93,116 @@ public class ContaController{
 	}
 
 	@PostMapping
-	public void criar(@RequestBody ContaDto contaDto) {
-		Usuario garcom = contaDto.getGarcom();
-		garcom.setTipo("GARCOM");
-		Conta conta = contaDto.getConta();
-		conta.setStatus(true);
-		Cliente cliente_ = contaDto.getCliente();
-		
-		//verifica Senha do garcom
-		Usuario garcom2 = usuarioService.findByCod(contaDto.getGarcom().getCod()).get();
-		if (!(garcom2.checkUsuario(garcom))) return;
-		Optional<Cliente> cliente_optional = clienteService.findByCpf(cliente_.getCpf());
-		
-		//verifica se o cliente nao tem conta aberta
-		if (!(contaService.findById(conta.getNum()).isEmpty())) return;
-		if (!(cliente_optional.isEmpty())) {
-			Cliente cliente = cliente_optional.orElseThrow();
-			for (Conta c: cliente.getContas()) {
-				if (c.getStatus() == true) return;
-			}
-		}
-		conta.setQuemAbriu(garcom2);
-		conta.setCliente(cliente_);
-		
-		clienteService.criar(cliente_);
-		contaService.criar(conta);
+	public ResponseEntity<Conta> criar(@RequestBody ContaDto contaDto) {
+	    Usuario garcom = contaDto.getGarcom();
+	    garcom.setTipo("GARCOM");
+	    Conta conta = contaDto.getConta();
+	    conta.setStatus(true);
+	    Cliente cliente_ = contaDto.getCliente();
+
+	    // Verifica senha do garçom
+	    Usuario garcom2 = usuarioService.findByCod(garcom.getCod())
+	            .orElseThrow(() -> new NoSuchElementException("Garçom não encontrado."));
+	    
+	    if (!garcom2.checkUsuario(garcom)) {
+	        throw new IllegalArgumentException("A senha do usuário está incorreta.");
+	    }
+
+	    // Verifica se já existe conta com esse número
+	    if (contaService.findById(conta.getNum()).isPresent()) {
+	        throw new IllegalStateException("Já existe uma conta com o número " + conta.getNum() + ".");
+	    }
+
+	    // Verifica se o cliente já tem conta aberta
+	    Optional<Cliente> cliente_optional = clienteService.findByCpf(cliente_.getCpf());
+	    if (cliente_optional.isPresent()) {
+	        Cliente cliente = cliente_optional.get();
+	        for (Conta c : cliente.getContas()) {
+	            if (c.getStatus() == true) {
+	                throw new IllegalStateException("O cliente já possui uma conta aberta.");
+	            }
+	        }
+	    }
+
+	    conta.setQuemAbriu(garcom2);
+	    conta.setCliente(cliente_);
+
+	    clienteService.criar(cliente_);
+	    return ResponseEntity.status(201).body(contaService.criar(conta));
 	}
-	
-	// ver melhor Depois
+
 	@PutMapping
-	public Conta editar(@RequestBody ContaDto contaDto) {
-		Usuario garcom = contaDto.getGarcom();
-		garcom.setTipo("GARCOM");
-		Conta conta = contaDto.getConta();
-		conta.setStatus(true);
-		Cliente cliente = contaDto.getCliente();
-		Integer num_antigo = contaDto.getNum_antigo();
-		//verifica Senha do garcom
-		Usuario garcom2 = usuarioService.findByCod(contaDto.getGarcom().getCod()).get();
-		if (!(garcom2.checkUsuario(garcom))) return null;
-		
-		//verifica se existe
-		if (contaService.findById(num_antigo).isEmpty()) return null;
-		if (!(contaService.findById(conta.getNum()).isEmpty())) return null;
-		
-		//mudar numero da conta
-		if (num_antigo != conta.getNum()) contaService.alterarNumero(num_antigo, conta.getNum());
-		
-		
-		
-		conta.setCliente(cliente);
-		clienteService.editar(cliente);
-		
-		return contaService.editar(conta);
-		
+	public ResponseEntity<Conta> editar(@RequestBody ContaDto contaDto) {
+	    Usuario garcom = contaDto.getGarcom();
+	    garcom.setTipo("GARCOM");
+	    Conta conta = contaDto.getConta();
+	    conta.setStatus(true);
+	    Cliente cliente = contaDto.getCliente();
+	    Integer num_antigo = contaDto.getNum_antigo();
+
+	    // Verifica senha do garçom
+	    Usuario garcom2 = usuarioService.findByCod(garcom.getCod())
+	            .orElseThrow(() -> new NoSuchElementException("Garçom não encontrado."));
+	    
+	    if (!garcom2.checkUsuario(garcom)) {
+	        throw new IllegalArgumentException("O usuário ou senha estão incorreta.");
+	    }
+
+	    // Verifica se a conta antiga existe
+	    if (contaService.findById(num_antigo).isEmpty()) {
+	        throw new NoSuchElementException("Conta original não encontrada.");
+	    }
+
+	    // Se mudou o número, verifica se o novo número já está em uso
+	    if (!num_antigo.equals(conta.getNum()) && contaService.findById(conta.getNum()).isPresent()) {
+	        throw new IllegalStateException("O novo número de conta já está em uso.");
+	    }
+
+	    // Mudar número da conta 
+	    if (!num_antigo.equals(conta.getNum())) {
+	        contaService.alterarNumero(num_antigo, conta.getNum());
+	    }
+
+	    conta.setCliente(cliente);
+	    clienteService.editar(cliente);
+
+	    return ResponseEntity.ok(contaService.editar(conta));
 	}
-	
+
 	@PostMapping("/{num}/fechar")
 	public ResponseEntity<Conta> fechar(@PathVariable Integer num) {
-		Conta conta = contaService.findById(num).orElseThrow();
-		
-		
-		conta.setStatus(false);
-		for (ItemDaConta i: conta.getItens()) {
-			i.setAtivo(false);
-			itemDaContaService.editar(i);
-		}
-		return ResponseEntity.status(201).body(contaService.editar(conta));
+	    Conta conta = contaService.findById(num)
+	            .orElseThrow(() -> new NoSuchElementException("Conta não encontrada."));
+
+	    conta.setStatus(false);
+	    for (ItemDaConta i : conta.getItens()) {
+	        i.setAtivo(false);
+	        itemDaContaService.editar(i);
+	    }
+	    return ResponseEntity.status(201).body(contaService.editar(conta));
 	}
-	
+
 	@DeleteMapping("/{num}")
 	public ResponseEntity<?> excluir(@PathVariable Integer num) {
-		Conta conta = contaService.findById(num).orElseThrow();
-		
-		//verifica se ta aberta ou se ainda tem itens
-		if (conta.getStatus() == false) return null;
-		for (ItemDaConta i: conta.getItens()) {
-			if (!(i.getDescricao().equalsIgnoreCase("Entrada") || i.getDescricao().equalsIgnoreCase("Gorjeta"))) {
-				if (i.getAtivo()) return null;
-			}
-		}
-		
-		contaService.excluir(num);
-		return ResponseEntity.status(204).build();
+	    Conta conta = contaService.findById(num)
+	            .orElseThrow(() -> new NoSuchElementException("Conta não encontrada."));
+
+	    // Verifica se está aberta
+	    if (!conta.getStatus()) {
+	        throw new IllegalStateException("Não é possível excluir uma conta já fechada.");
+	    }
+
+	    // Verifica se ainda tem itens ativos (exceto Entrada e Gorjeta)
+	    for (ItemDaConta i : conta.getItens()) {
+	        if (!(i.getDescricao().equalsIgnoreCase("Entrada") || i.getDescricao().equalsIgnoreCase("Gorjeta"))) {
+	            if (i.getAtivo()) {
+	                throw new IllegalStateException("Não é possível excluir a conta enquanto houver itens ativos.");
+	            }
+	        }
+	    }
+
+	    contaService.excluir(num);
+	    return ResponseEntity.status(204).build();
 	}
 	
 }

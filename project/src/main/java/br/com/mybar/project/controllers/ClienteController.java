@@ -1,6 +1,7 @@
 package br.com.mybar.project.controllers;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -19,46 +20,47 @@ import br.com.mybar.project.services.ClienteService;
 @RestController
 @CrossOrigin("*")
 @RequestMapping("/clientes")
-public class ClienteController{
-	
+public class ClienteController {
+
 	private ClienteService clienteService;
-	
+
 	public ClienteController(ClienteService clienteService) {
 		this.clienteService = clienteService;
 	}
-	
+
 	@GetMapping
-	public ResponseEntity<List<Cliente>> listar () {
-		return ResponseEntity.status(200).body(clienteService.listar());
+	public ResponseEntity<List<Cliente>> listar() {
+		return ResponseEntity.ok(clienteService.listar());
 	}
-	
+
 	@GetMapping("/cpf/{cpf}")
 	public ResponseEntity<Cliente> findByCpfAlt(@PathVariable String cpf) {
-	    return clienteService.findByCpf(cpf)
-	            .map(ResponseEntity::ok)
-	            .orElse(ResponseEntity.notFound().build());
+		return clienteService.findByCpf(cpf)
+				.map(ResponseEntity::ok)
+				.orElseThrow(() -> new NoSuchElementException("Cliente não encontrado para o CPF informado."));
 	}
 
 	@PostMapping
 	public ResponseEntity<Cliente> criar(@RequestBody Cliente cliente) {
-		
 		return ResponseEntity.status(201).body(clienteService.criar(cliente));
 	}
-	
+
 	@PutMapping
 	public ResponseEntity<Cliente> editar(@RequestBody Cliente cliente) {
-		return ResponseEntity.status(200).body(clienteService.editar(cliente));
+		return ResponseEntity.ok(clienteService.editar(cliente));
 	}
-	
+
 	@DeleteMapping("/{cpf}")
 	public ResponseEntity<?> excluir(@PathVariable String cpf) {
-		Cliente cliente = clienteService.findByCpf(cpf).orElseThrow();
-		
-		//checa se tem conta associada
-		if (cliente.getContas().size() != 0) return null;
-		
+		Cliente cliente = clienteService.findByCpf(cpf)
+				.orElseThrow(() -> new NoSuchElementException("Cliente não encontrado."));
+
+		// Checa se tem conta associada
+		if (!cliente.getContas().isEmpty()) {
+			throw new IllegalStateException("Não é possível excluir um cliente que possui contas associadas.");
+		}
+
 		clienteService.excluir(cpf);
-		return ResponseEntity.status(204).build();
+		return ResponseEntity.noContent().build();
 	}
-	
 }

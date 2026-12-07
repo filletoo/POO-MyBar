@@ -78,7 +78,7 @@ public class ConfiguracaoController{
 			config.setModo_operacao(novo_modo);
 		}
 		
-		if (novo_modo.equals("GESTAO")) {
+		if (novo_modo.equalsIgnoreCase("GESTAO")) {
 			config.setData_fechar(LocalDate.now());
 			config.setHora_fechar(LocalTime.now());
 		}else {

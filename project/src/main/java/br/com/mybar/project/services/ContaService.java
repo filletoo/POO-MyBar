@@ -6,7 +6,6 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import br.com.mybar.project.DTOs.PesquisaContaDto;
 import br.com.mybar.project.models.Conta;
 import br.com.mybar.project.repositorys.DAOConta;
 

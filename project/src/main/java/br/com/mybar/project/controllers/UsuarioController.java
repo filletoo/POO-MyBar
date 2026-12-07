@@ -1,7 +1,10 @@
 package br.com.mybar.project.controllers;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.NoSuchElementException;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -14,77 +17,79 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.mybar.project.models.Conta;
+import br.com.mybar.project.models.GlobalExceptionHandler.ErroResponse;
 import br.com.mybar.project.models.Usuario;
 import br.com.mybar.project.services.UsuarioService;
 
 @RestController
 @CrossOrigin("*")
 @RequestMapping("/usuarios")
-public class UsuarioController{
-	
+public class UsuarioController {
+
 	private UsuarioService usuarioService;
-	
+
 	public UsuarioController(UsuarioService usuarioService) {
 		this.usuarioService = usuarioService;
 	}
-	
-	/*@GetMapping
-	public ResponseEntity<List<Usuario>> listar() {
-		return ResponseEntity.status(200).body(usuarioService.listar());
-	}*/
-	
+
 	@GetMapping("/codigo/{cod}")
-	public ResponseEntity<Usuario> buscarPorCodigo(@PathVariable Integer cod) {
-	    return usuarioService.findByCod(cod)
-	            .map(ResponseEntity::ok)
-	            .orElse(ResponseEntity.notFound().build());
+	public ResponseEntity<?> buscarPorCodigo(@PathVariable Integer cod) {
+		return usuarioService.findByCod(cod)
+				.<ResponseEntity<?>>map(ResponseEntity::ok)
+				.orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+						.body(new ErroResponse(404, "Usuário não encontrado para o código informado.", LocalDateTime.now())));
 	}
-	
+
 	@GetMapping
 	public List<Usuario> buscar(
-		    @RequestParam(required = false) String nome,
-		    @RequestParam(required = false) Integer cod
-		    ) {
-		    return usuarioService.buscar(cod, nome);
-			}
-	
+			@RequestParam(required = false) String nome,
+			@RequestParam(required = false) Integer cod) {
+		return usuarioService.buscar(cod, nome);
+	}
+
 	@PostMapping
-	public ResponseEntity<Usuario> criar(@RequestBody Usuario usuario) {
-		if (!(usuarioService.findByCod(usuario.getCod()).isEmpty())) return null;
-		
+	public ResponseEntity<?> criar(@RequestBody Usuario usuario) {
+		if (usuario.getCod() != null && usuarioService.findByCod(usuario.getCod()).isPresent()) {
+			return ResponseEntity.status(HttpStatus.CONFLICT)
+					.body(new ErroResponse(409, "Já existe um usuário com o código " + usuario.getCod() + ".", LocalDateTime.now()));
+		}
+
 		return ResponseEntity.status(201).body(usuarioService.criar(usuario));
 	}
-	
+
 	@PostMapping("/verificar-usuario")
 	public Boolean checkUsuario(@RequestBody Usuario usuario) {
 		List<Usuario> listTemp = usuarioService.buscaPorNome(usuario.getNome());
-		if (listTemp.size() == 0) return false;
-		else {
-			Usuario temp = listTemp.getFirst();
-		
-			return temp.checkUsuario(usuario);
-		}
-		
+		if (listTemp.isEmpty()) return false;
+
+		Usuario temp = listTemp.getFirst();
+		return temp.checkUsuario(usuario);
 	}
-	
+
 	@PutMapping
-	public ResponseEntity<Usuario> editar(@RequestBody Usuario usuario) {
-		if ((usuarioService.findByCod(usuario.getCod()).isEmpty())) return null;
-		
-		return ResponseEntity.status(200).body(usuarioService.editar(usuario));
+	public ResponseEntity<?> editar(@RequestBody Usuario usuario) {
+		if (usuario.getCod() == null || usuarioService.findByCod(usuario.getCod()).isEmpty()) {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND)
+					.body(new ErroResponse(404, "Usuário não encontrado.", LocalDateTime.now()));
+		}
+
+		return ResponseEntity.ok(usuarioService.editar(usuario));
 	}
-	
+
 	@DeleteMapping("/{cod}")
 	public ResponseEntity<?> excluir(@PathVariable Integer cod) {
-		Usuario usuario = usuarioService.findByCod(cod).orElseThrow();
-		
-		if (usuario.getItensEntregues().size() != 0 || usuario.getContasAbertas().size() != 0
-			|| usuario.getItensLancados().size() != 0 || usuario.getPagamentosLancados().size() != 0)
-			return null;
-		
+		Usuario usuario = usuarioService.findByCod(cod)
+				.orElseThrow(() -> new NoSuchElementException("Usuário não encontrado."));
+
+		if (!usuario.getGarcomItensEntregues().isEmpty()
+				|| !usuario.getContasAbertas().isEmpty()
+				|| !usuario.getGarcomItensLancados().isEmpty()
+				|| !usuario.getGarcomPagamentosLancados().isEmpty()) {
+			return ResponseEntity.status(HttpStatus.CONFLICT)
+					.body(new ErroResponse(409, "Não é possível excluir um usuário que possui itens vinculados a ele.", LocalDateTime.now()));
+		}
+
 		usuarioService.excluir(cod);
-		return ResponseEntity.status(204).build();
+		return ResponseEntity.noContent().build();
 	}
-	
 }
