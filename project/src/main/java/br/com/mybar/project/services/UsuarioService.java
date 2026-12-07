@@ -46,5 +46,37 @@ public class UsuarioService {
 	public List<Usuario> buscar(Integer cod, String nome) {
 		return repository.buscar(cod, nome);
 	}
+	
+	public boolean validarSenha(String senha, String tipo) {
+		boolean temLetra = false, temNumero = false, temSimbolo = false;
+		
+		if (senha == null || senha.isEmpty()) {
+            return false;
+        }
+
+        for (int i = 0; i < senha.length(); i++) {
+            char c = senha.charAt(i);
+
+            if (Character.isLetter(c)) {
+                temLetra = true;
+            } else if (Character.isDigit(c)) {
+                temNumero = true;
+            } else if (!Character.isWhitespace(c)) {
+                temSimbolo = true;
+            }
+
+        }
+        
+		if ("ADMNISTRADOR".equalsIgnoreCase(tipo)) {
+			if (senha.length() < 8) return false;
+			
+			return temLetra && temNumero && temSimbolo;
+
+		}else {
+			if (senha.length() != 4) return false;
+			
+			return temNumero && !temLetra && !temSimbolo;
+		}
+	}
 
 }

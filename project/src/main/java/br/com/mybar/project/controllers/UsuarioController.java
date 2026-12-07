@@ -53,8 +53,16 @@ public class UsuarioController {
 			return ResponseEntity.status(HttpStatus.CONFLICT)
 					.body(new ErroResponse(409, "Já existe um usuário com o código " + usuario.getCod() + ".", LocalDateTime.now()));
 		}
-
-		return ResponseEntity.status(201).body(usuarioService.criar(usuario));
+		
+		if(usuarioService.validarSenha(usuario.getSenha(), usuario.getTipo())) {
+			return ResponseEntity.status(201).body(usuarioService.criar(usuario));
+		}else {
+			if ("ADMINISTRADOR".equalsIgnoreCase(usuario.getTipo())){
+				throw new IllegalArgumentException("A senha do administrador deve conter 8 ou mais digítos, letras, números e símbolos");
+			}else {
+				throw new IllegalArgumentException("A senha deve conter 4 digítos");
+			}
+		}
 	}
 
 	@PostMapping("/verificar-usuario")
@@ -72,8 +80,17 @@ public class UsuarioController {
 			return ResponseEntity.status(HttpStatus.NOT_FOUND)
 					.body(new ErroResponse(404, "Usuário não encontrado.", LocalDateTime.now()));
 		}
-
-		return ResponseEntity.ok(usuarioService.editar(usuario));
+		
+		//checa o tipo de senha
+		if(usuarioService.validarSenha(usuario.getSenha(), usuario.getTipo())) {
+			return ResponseEntity.ok(usuarioService.editar(usuario));
+		}else {
+			if ("ADMINISTRADOR".equalsIgnoreCase(usuario.getTipo())){
+				throw new IllegalArgumentException("A senha do administrador deve conter 8 ou mais digítos, letras, números e símbolos");
+			}else {
+				throw new IllegalArgumentException("A senha deve conter 4 digítos");
+			}
+		}
 	}
 
 	@DeleteMapping("/{cod}")
