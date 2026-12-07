@@ -21,7 +21,7 @@ async function apiRequest(endpoint, method = "GET", body = null) {
 
         if (!response.ok) {
             // Extrai mensagem de erro personalizada do Spring Boot ou fallback genérico
-            const errorMsg = (data && (data.message || data.erro || data.error)) || `Erro HTTP ${response.status}`;
+            const errorMsg = (data && (data.mensagem || data.detail || data.message || data.erro || data.error)) || `Erro HTTP ${response.status}`;
             throw new Error(errorMsg);
         }
 

@@ -88,9 +88,8 @@ async function renderTelaConfiguracao() {
 async function alterarModoAtendimento(novoModo) {
     const payload = {
         modo_operacao: novoModo,
-        data: document.getElementById("configData").value,
-        hora: document.getElementById("configHora").value
     };
+    
     await api.post("/configuracao/modo", payload);
     await atualizarModoSistema();
     mostrarAlerta(`Sistema alterado para o modo: ${novoModo}`);
