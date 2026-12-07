@@ -145,6 +145,8 @@ public class PagamentoController{
 		novo_pagamento.setValor(valor);
 		novo_pagamento.setForma(forma);
 		novo_pagamento.setConta(conta);
+		novo_pagamento.setQuemLancou(garcom2);
+		
 		return ResponseEntity.status(201).body(formaPagamentoService.criar(novo_pagamento));
 	}
 	

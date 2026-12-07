@@ -112,7 +112,7 @@ public class ContaController{
 				if (c.getStatus() == true) return;
 			}
 		}
-		
+		conta.setQuemAbriu(garcom2);
 		conta.setCliente(cliente_);
 		
 		clienteService.criar(cliente_);
@@ -151,7 +151,8 @@ public class ContaController{
 	@PostMapping("/{num}/fechar")
 	public ResponseEntity<Conta> fechar(@PathVariable Integer num) {
 		Conta conta = contaService.findById(num).orElseThrow();
-
+		
+		
 		conta.setStatus(false);
 		for (ItemDaConta i: conta.getItens()) {
 			i.setAtivo(false);

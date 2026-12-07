@@ -150,7 +150,7 @@ public class OperacaoController{
 	
 	@PostMapping("/entregas/pedidos/{id}/entregar")
 	public ResponseEntity<ItemDaConta> balcaoEntregar(
-	        @PathVariable Integer id, Map<String, Object> body) {
+	        @PathVariable Integer id, @RequestBody Map<String, Object> body) {
 		ItemDaConta item = itemDaContaService.findById(id).orElseThrow();
 		Integer codGarcom =  Integer.parseInt(body.get("codigoGarcom").toString());
 		Integer codAtendente =  Integer.parseInt(body.get("codigoAtendente").toString());

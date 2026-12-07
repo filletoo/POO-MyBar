@@ -57,4 +57,9 @@ public class Conta {
 	//@JsonBackReference("conta-cliente")
 	private Cliente cliente;
 	
+	@ManyToOne
+	@JoinColumn(name = "quem_abriu")
+	//@JsonBackReference("conta-cliente")
+	private Usuario quemAbriu;
+	
 }

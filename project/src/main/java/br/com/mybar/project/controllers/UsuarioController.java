@@ -77,6 +77,12 @@ public class UsuarioController{
 	
 	@DeleteMapping("/{cod}")
 	public ResponseEntity<?> excluir(@PathVariable Integer cod) {
+		Usuario usuario = usuarioService.findByCod(cod).orElseThrow();
+		
+		if (usuario.getItensEntregues().size() != 0 || usuario.getContasAbertas().size() != 0
+			|| usuario.getItensLancados().size() != 0 || usuario.getPagamentosLancados().size() != 0)
+			return null;
+		
 		usuarioService.excluir(cod);
 		return ResponseEntity.status(204).build();
 	}

@@ -88,6 +88,7 @@ public class ItemDaContaController{
 		item.setAtivo(true);
 		item.setValor(tipo.getValor());
 		item.setItemDeCardapio(tipo);
+		item.setQuemLancou(garcom2);
 		
 		ResponseEntity<ItemDaConta> reposta = ResponseEntity.status(201).body(itemDaContaService.criar(item));
 		return reposta;
