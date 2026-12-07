@@ -58,7 +58,10 @@ public class PagamentoController {
 
 		calcularEntrada(num);
 		calcularGorjeta(num);
-
+		
+		//recupera a conta de novo para atualizar
+		conta = contaService.findById(num).orElseThrow(); 
+		
 		Float valor_total = 0f, total_pagamentos = 0f;
 		for (ItemDaConta i : conta.getItens()) {
 			valor_total += (i.getValor()) * i.getQuant();

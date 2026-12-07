@@ -174,6 +174,16 @@ public class ContaController{
 	    Conta conta = contaService.findById(num)
 	            .orElseThrow(() -> new NoSuchElementException("Conta não encontrada."));
 
+	    //checa se tem itens em preparação
+	    for (ItemDaConta i : conta.getItens()) {
+	        if (!i.getStatus().equalsIgnoreCase("ENTREGUE")) {
+	        	throw new IllegalStateException("A conta ainda possui itens em preparação");
+	        }
+	    }
+	    
+	    //falta checar se o pagamento bate
+	    //usa o resumo fechamento e calcula a difrença dos preços
+	    
 	    conta.setStatus(false);
 	    for (ItemDaConta i : conta.getItens()) {
 	        i.setAtivo(false);
@@ -192,7 +202,7 @@ public class ContaController{
 	        throw new IllegalStateException("Não é possível excluir uma conta já fechada.");
 	    }
 
-	    // Verifica se ainda tem itens ativos (exceto Entrada e Gorjeta)
+	    // Verifica se ainda tem itens ativos
 	    for (ItemDaConta i : conta.getItens()) {
 	        if (!(i.getDescricao().equalsIgnoreCase("Entrada") || i.getDescricao().equalsIgnoreCase("Gorjeta"))) {
 	            if (i.getAtivo()) {
