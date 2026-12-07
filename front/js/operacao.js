@@ -239,7 +239,7 @@ async function carregarPedidosEntregas() {
     const conta = document.getElementById("buscaEntregaConta")?.value || "";
     const cliente = document.getElementById("buscaEntregaCliente")?.value || "";
 
-    const pedidos = await api.get(`/entregas/pedidos?conta=${conta}&cliente=${encodeURIComponent(cliente)}`) || [];
+    const pedidos = (await api.get(`/entregas/pedidos?conta=${conta}&cliente=${encodeURIComponent(cliente)}`)).filter(i => i.ativo === true) || [];
     const tbody = document.getElementById("tabelaEntregasBody");
 
     if (pedidos.length === 0) {
