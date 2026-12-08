@@ -190,9 +190,7 @@ public class ContaController{
 	    // Verifica se ainda tem itens ativos
 	    for (ItemDaConta i : conta.getItens()) {
 	        if (!(i.getDescricao().equalsIgnoreCase("Entrada") || i.getDescricao().equalsIgnoreCase("Gorjeta"))) {
-	            if (!"ENTREGUE".equalsIgnoreCase(i.getStatus())) {
-	                throw new IllegalStateException("Não é possível excluir a conta enquanto houver itens ativos.");
-	            }
+                throw new IllegalStateException("Não é possível excluir a conta enquanto houver itens ativos.");
 	        }
 	    }
 
