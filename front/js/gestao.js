@@ -229,10 +229,10 @@ function abrirModalUsuario(modo, id = null) {
             const userId = document.getElementById("usuarioId").value;
             const payload = {
                 cod: parseInt(document.getElementById("usuarioCodigo").value),
-                nome: document.getElementById("usuarioNome").value,
-                tipo: document.getElementById("usuarioTipo").value,
-                email: document.getElementById("usuarioEmail").value,
-                senha: document.getElementById("usuarioSenha").value
+                nome: document.getElementById("usuarioNome").value.trim(),
+                tipo: document.getElementById("usuarioTipo").value.trim(),
+                email: document.getElementById("usuarioEmail").value.trim(),
+                senha: document.getElementById("usuarioSenha").value.trim()
             };
 
             if (userId) {
@@ -383,7 +383,7 @@ function abrirModalTipo(modo, id = null) {
             const tipoId = document.getElementById("tipoId").value;
             const payload = {
                 cod: parseInt(document.getElementById("tipoCodigo").value),
-                descricao: document.getElementById("tipoDescricao").value,
+                descricao: document.getElementById("tipoDescricao").value.trim(),
                 gorjeta: parseFloat(document.getElementById("tipoGorjeta").value),
                 cozinha: document.getElementById("tipoCozinha").value === "true"
             };
@@ -564,7 +564,7 @@ function abrirModalItemCardapio(modo, id = null) {
             const payload = {
                 itemDeCardapio: {
                     cod: parseInt(document.getElementById("itemCodigo").value),
-                    descricao: document.getElementById("itemDescricao").value,
+                    descricao: document.getElementById("itemDescricao").value.trim(),
                     valor: parseFloat(document.getElementById("itemValor").value),
                 },
                 cod_tipoDeItem: parseInt(document.getElementById("itemTipoSelect").value)

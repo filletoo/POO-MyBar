@@ -6,7 +6,6 @@ let itemCardapioSelecionado = null;
 let itensEmMemoria = [];
 let exclusoesPendentes = [];
 
-
 // 1. TELA DE REGISTRO E PESQUISA DE CONTAS (UC1 - Fluxo Principal)
 
 async function renderTelaContas() {
@@ -203,10 +202,10 @@ function abrirModalConta(modo, id = null) {
             const contaId = document.getElementById("contaId").value;
             const payload = {
                 cliente: {
-                    cpf: document.getElementById("contaCpf").value,
-                    nome: document.getElementById("contaNome").value,
-                    celular: document.getElementById("contaCelular").value,
-                    sexo: document.getElementById("contaSexo").value,
+                    cpf: document.getElementById("contaCpf").value.trim(),
+                    nome: document.getElementById("contaNome").value.trim(),
+                    celular: document.getElementById("contaCelular").value.trim(),
+                    sexo: document.getElementById("contaSexo").value.trim(),
                 },
                 conta: {
                     num: parseInt(document.getElementById("contaNumero").value),
@@ -215,7 +214,7 @@ function abrirModalConta(modo, id = null) {
                 },
                 garcom: {
                     cod: parseInt(document.getElementById("contaCodigoGarcom").value),
-                    senha: document.getElementById("contaSenhaGarcom").value
+                    senha: document.getElementById("contaSenhaGarcom").value.trim()
                 },
                 num_antigo: contaId
             };
