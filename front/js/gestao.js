@@ -1,13 +1,13 @@
-// Caches locais 
-
+// Caches locais
 let cacheUsuarios = [];
 let cacheTiposItem = [];
 let cacheItensCardapio = [];
 
+
 // 1. CONFIGURAÇÃO DO SISTEMA (UC4)
 
 async function renderTelaConfiguracao() {
-    let config = { valorIngressoMasc: 0, valorIngressoFem: 0, data: "", hora: "", modo_operacao: "GESTAO" };
+    let config = { valor_ingresso_masc: 0, valor_ingresso_fem: 0, data: "", hora: "", modo_operacao: "GESTAO" };
     try {
         const res = await api.get("/configuracao");
         if (res) config = res;
@@ -87,15 +87,17 @@ async function renderTelaConfiguracao() {
 
 async function alterarModoAtendimento(novoModo) {
     const payload = {
-        modo_operacao: novoModo,
+        modo_operacao: novoModo
     };
-    
+
     await api.post("/configuracao/modo", payload);
     await atualizarModoSistema();
     mostrarAlerta(`Sistema alterado para o modo: ${novoModo}`);
 }
 
+
 // 2. GESTÃO DE USUÁRIOS (UC5)
+
 async function renderTelaUsuarios() {
     document.getElementById("appContent").innerHTML = `
         <div class="card shadow-sm mb-4">
@@ -139,6 +141,10 @@ async function renderTelaUsuarios() {
 async function carregarListaUsuarios() {
     const nome = document.getElementById("buscaUsuarioNome")?.value || "";
     cacheUsuarios = await api.get(`/usuarios?nome=${encodeURIComponent(nome)}`) || [];
+
+    // Ordenados pelo nome em ordem crescente (UC5)
+    cacheUsuarios.sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
+
     const tbody = document.getElementById("tabelaUsuariosBody");
 
     if (cacheUsuarios.length === 0) {
@@ -249,6 +255,7 @@ async function excluirUsuario(id) {
     await carregarListaUsuarios();
 }
 
+
 // 3. GESTÃO DE TIPOS DE ITENS (UC3)
 
 async function renderTelaTipos() {
@@ -294,6 +301,10 @@ async function renderTelaTipos() {
 async function carregarListaTipos() {
     const desc = document.getElementById("buscaTipoDescricao")?.value || "";
     cacheTiposItem = await api.get(`/tipos-item?descricao=${encodeURIComponent(desc)}`) || [];
+
+    // Ordenados pela descrição em ordem crescente (UC3)
+    cacheTiposItem.sort((a, b) => (a.descricao || "").localeCompare(b.descricao || "", "pt-BR"));
+
     const tbody = document.getElementById("tabelaTiposBody");
 
     if (cacheTiposItem.length === 0) {
@@ -397,10 +408,13 @@ async function excluirTipo(id) {
     await carregarListaTipos();
 }
 
+
 // 4. GESTÃO DE ITENS DO CARDÁPIO (UC2)
 
 async function renderTelaCardapio() {
     cacheTiposItem = await api.get("/tipos-item/all") || [];
+    cacheTiposItem.sort((a, b) => (a.descricao || "").localeCompare(b.descricao || "", "pt-BR"));
+
     const optionsTipos = cacheTiposItem.map(t => `<option value="${t.cod}">${t.descricao} (${t.cod})</option>`).join("");
 
     document.getElementById("appContent").innerHTML = `
@@ -457,11 +471,13 @@ async function carregarListaCardapio() {
     const desc = document.getElementById("buscaItemDescricao")?.value || "";
     const tipoId = document.getElementById("buscaItemTipo")?.value || "";
     cacheItensCardapio = await api.get(`/cardapio?cod=${codigo}&descricao=${encodeURIComponent(desc)}&tipo_cod=${tipoId}`) || [];
-    console.log(cacheItensCardapio.length);
+
+    // Ordenados pela descrição do item em ordem crescente (UC2)
+    cacheItensCardapio.sort((a, b) => (a.descricao || "").localeCompare(b.descricao || "", "pt-BR"));
+
     const tbody = document.getElementById("tabelaCardapioBody");
 
     if (cacheItensCardapio.length === 0) {
-        
         tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Nenhum item encontrado.</td></tr>`;
         return;
     }
@@ -546,13 +562,12 @@ function abrirModalItemCardapio(modo, id = null) {
             e.preventDefault();
             const itemId = document.getElementById("itemId").value;
             const payload = {
-                itemDeCardapio:{
+                itemDeCardapio: {
                     cod: parseInt(document.getElementById("itemCodigo").value),
                     descricao: document.getElementById("itemDescricao").value,
                     valor: parseFloat(document.getElementById("itemValor").value),
                 },
                 cod_tipoDeItem: parseInt(document.getElementById("itemTipoSelect").value)
-                
             };
 
             if (itemId) {
@@ -581,6 +596,7 @@ async function excluirItemCardapio(id) {
     mostrarAlerta("Operação de exclusão concluída!");
     await carregarListaCardapio();
 }
+
 
 // 5. RELATÓRIO DE CONTAS POR PERÍODO (UC6)
 
