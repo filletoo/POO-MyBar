@@ -300,7 +300,7 @@ async function renderTelaTipos() {
 
 async function carregarListaTipos() {
     const desc = document.getElementById("buscaTipoDescricao")?.value || "";
-    cacheTiposItem = await api.get(`/tipos-item?descricao=${encodeURIComponent(desc)}`) || [];
+    cacheTiposItem = (await api.get(`/tipos-item?descricao=${encodeURIComponent(desc)}`)).filter(i => i.ativo) || [];
 
     // Ordenados pela descrição em ordem crescente (UC3)
     cacheTiposItem.sort((a, b) => (a.descricao || "").localeCompare(b.descricao || "", "pt-BR"));
@@ -412,7 +412,7 @@ async function excluirTipo(id) {
 // 4. GESTÃO DE ITENS DO CARDÁPIO (UC2)
 
 async function renderTelaCardapio() {
-    cacheTiposItem = await api.get("/tipos-item/all") || [];
+    cacheTiposItem = (await api.get("/tipos-item/all")).filter(i => i.ativo) || [];
     cacheTiposItem.sort((a, b) => (a.descricao || "").localeCompare(b.descricao || "", "pt-BR"));
 
     const optionsTipos = cacheTiposItem.map(t => `<option value="${t.cod}">${t.descricao} (${t.cod})</option>`).join("");
@@ -470,7 +470,7 @@ async function carregarListaCardapio() {
     const codigo = document.getElementById("buscaItemCodigo")?.value || "";
     const desc = document.getElementById("buscaItemDescricao")?.value || "";
     const tipoId = document.getElementById("buscaItemTipo")?.value || "";
-    cacheItensCardapio = await api.get(`/cardapio?cod=${codigo}&descricao=${encodeURIComponent(desc)}&tipo_cod=${tipoId}`) || [];
+    cacheItensCardapio = (await api.get(`/cardapio?cod=${codigo}&descricao=${encodeURIComponent(desc)}&tipo_cod=${tipoId}`)).filter(i => i.ativo) || [];
 
     // Ordenados pela descrição do item em ordem crescente (UC2)
     cacheItensCardapio.sort((a, b) => (a.descricao || "").localeCompare(b.descricao || "", "pt-BR"));

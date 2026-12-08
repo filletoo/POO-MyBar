@@ -262,7 +262,7 @@ async function excluirConta(id) {
 
 async function renderTelaLancarItem(contaId) {
     const conta = (await api.get(`/contas?num=${contaId}`))[0];
-    const cardapio = await api.get("/cardapio") || [];
+    const cardapio = (await api.get("/cardapio")).filter(i => i.ativo) || [];
     const itensBanco = await api.get(`/contas/${contaId}/itens`) || [];
 
     itemCardapioSelecionado = null;
@@ -493,7 +493,7 @@ function abrirModalExclusaoItem(contaNum, indexMemoria) {
                             <p class="small text-muted">A remoção de itens lançados exige autorização de um Administrador.</p>
                             <div class="mb-3">
                                 <label class="form-label">Usuário Administrador*</label>
-                                <input type="text" maxlength="100" class="form-control" id="adminUserItem" placeholder="ex: joaolimao" required>
+                                <input type="number" max="9999" class="form-control" id="adminUserItem" placeholder="ex: joaolimao" required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Senha Administrador*</label>
@@ -515,12 +515,13 @@ function abrirModalExclusaoItem(contaNum, indexMemoria) {
 
     document.getElementById("formConfirmarExclusaoItem").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const nomeAdmin = document.getElementById("adminUserItem").value;
+        const codAdmin = Number(document.getElementById("adminUserItem").value);
         const senhaAdmin = document.getElementById("adminPassItem").value;
 
         // Valida credenciais do Administrador antes de remover da memória
-        const usuarios = await api.get("/usuarios") || [];
-        const adminValido = usuarios.find(u => u.nome === nomeAdmin && u.senha === senhaAdmin && u.tipo === "ADMINISTRADOR");
+        const usuarios = await api.get("/usuarios?nome=&cod=") || [];
+        const adminValido = usuarios.find(u => u.cod === codAdmin && u.senha === senhaAdmin && u.tipo === "ADMINISTRADOR");
+        
         if (!adminValido) {
             mostrarAlerta("Usuário ou senha de Administrador inválidos!", "danger");
             return;
@@ -531,7 +532,7 @@ function abrirModalExclusaoItem(contaNum, indexMemoria) {
             exclusoesPendentes.push({
                 itemContaId: itemAlvo.id,
                 payloadAdmin: {
-                    nome: nomeAdmin,
+                    cod: codAdmin,
                     senha: senhaAdmin
                 }
             });
@@ -792,7 +793,7 @@ function abrirModalExclusaoPagamento(contaId, pagamentoId) {
     document.getElementById("formConfirmarExclusaoPag").addEventListener("submit", async (e) => {
         e.preventDefault();
         const payload = {
-            nome: document.getElementById("adminUserPag").value,
+            cod: document.getElementById("adminUserPag").value,
             senha: document.getElementById("adminPassPag").value
         };
         await api.delete(`/contas/${contaId}/pagamentos/${pagamentoId}`, payload);

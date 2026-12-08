@@ -32,7 +32,7 @@ async function atualizarModoSistema() {
     }
 
     const badge = document.getElementById("badgeModoSistema");
-    if (estadoGlobal.modo_operacao === "ATENDIMENTO") {
+    if (estadoGlobal.configuracao?.modo_operacao === "ATENDIMENTO") {
         badge.className = "badge bg-success fs-6";
         badge.innerHTML = `<i class="bi bi-check-circle"></i> Modo: ATENDIMENTO`;
     } else {
@@ -48,12 +48,12 @@ async function navegarPara(tela, param = null) {
     const telasAtendimento = ["contas", "lancar-item", "fechar-conta", "cozinha", "entregas"];
     const telasGestao = ["usuarios", "tipos", "cardapio"];
 
-    if (telasAtendimento.includes(tela) && estadoGlobal.modo_operacao !== "ATENDIMENTO") {
+    if (telasAtendimento.includes(tela) && estadoGlobal.configuracao?.modo_operacao !== "ATENDIMENTO") {
         mostrarAlerta("Acesso bloqueado: o MyBar está em <strong>Modo GESTÃO</strong>. Libere os atendimentos em <em>Configuração do Sistema</em>.", "warning");
         return;
     }
 
-    if (telasGestao.includes(tela) && estadoGlobal.modo_operacao !== "GESTAO") {
+    if (telasGestao.includes(tela) && estadoGlobal.configuracao?.modo_operacao !== "GESTAO") {
         mostrarAlerta("Acesso bloqueado: o MyBar está em <strong>Modo ATENDIMENTO</strong>. Feche os atendimentos em <em>Configuração do Sistema</em> para alterar cadastros.", "warning");
         return;
     }

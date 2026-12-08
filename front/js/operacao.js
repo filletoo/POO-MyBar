@@ -81,6 +81,11 @@ async function carregarPedidosCozinha() {
         else if (isRecebido) { data = p.data_receb_cozinha || ""; hora = p.hora_receb_cozinha || ""; }
         else { data = p.data_entrega_cozinha || ""; hora = p.hora_entrega_cozinha || ""; }
 
+        if (data !== ""){
+            const [ano, mes, dia] = data.split("-");
+            data = `${dia}/${mes}/${ano}`;
+        }
+
         let badgeStatus = `<span class="badge bg-secondary">${p.status}</span>`;
         if (isSolicitado) badgeStatus = `<span class="badge bg-warning text-dark">Solicitado</span>`;
         if (isRecebido) badgeStatus = `<span class="badge bg-primary">Recebido</span>`;
@@ -263,8 +268,15 @@ async function carregarPedidosEntregas() {
         // <Entregar> ativo se já foi recebido no balcão ou concluído pela cozinha
         const podeEntregar = p.status === "EM_PREPARACAO" || p.status === "RECEBIDO";
 
-        const data = p.data_entrega_cozinha || p.data_receb_bar || p.data_solicitacao || "";
-        const hora = p.hora_entrega_cozinha || p.hora_receb_bar || p.hora_solicitacao || "";
+        let data, hora;
+        if (isSolicitado) { data = p.data_solicitacao || ""; hora = p.hora_solicitacao || ""; }
+        else if (podeEntregar) { data = p.data_receb_bar || ""; hora = p.hora_receb_bar || ""; }
+        else { data = p.data_entrega_bar || ""; hora = p.hora_entrega_bar || ""; }
+
+        if (data !== ""){
+            const [ano, mes, dia] = data.split("-");
+            data = `${dia}/${mes}/${ano}`;
+        }
 
         let badgeStatus = `<span class="badge bg-secondary">${p.status}</span>`;
         if (isSolicitado) badgeStatus = `<span class="badge bg-warning text-dark">Solicitado</span>`;
