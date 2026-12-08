@@ -265,7 +265,7 @@ async function carregarPedidosEntregas() {
         // Conforme ERSw: <Receber> ativo apenas se status Solicitado e NÃO for item da Cozinha
         const podeReceber = isSolicitado && !isCozinha;
 
-        // <Entregar> ativo se já foi recebido no balcão ou concluído pela cozinha
+        // <Entregar> ativo se já foi recebido no balcão
         const podeEntregar = p.status === "EM_PREPARACAO" || p.status === "RECEBIDO";
 
         let data, hora;

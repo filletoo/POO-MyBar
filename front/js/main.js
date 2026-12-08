@@ -43,6 +43,7 @@ async function atualizarModoSistema() {
 
 // Roteador com verificação das precondições de Modo da ERSw
 async function navegarPara(tela, param = null) {
+    atualizarModoSistema();
     document.getElementById("alertContainer").innerHTML = "";
 
     const telasAtendimento = ["contas", "lancar-item", "fechar-conta", "cozinha", "entregas"];
