@@ -1,6 +1,8 @@
 let estadoGlobal = {
     modo_operacao: "GESTAO",
-    configuracao: null
+    configuracao: null,
+    telaAtual: "configuracao",
+    paramAtual: null
 };
 
 // Exibe alertas Bootstrap na tela
@@ -31,35 +33,71 @@ async function atualizarModoSistema() {
         console.warn("Configuração inicial ainda não carregada.");
     }
 
+    const modoAtual = estadoGlobal.configuracao?.modo_operacao || estadoGlobal.modo_operacao || "GESTAO";
     const badge = document.getElementById("badgeModoSistema");
-    if (estadoGlobal.configuracao?.modo_operacao === "ATENDIMENTO") {
+
+    if (modoAtual === "ATENDIMENTO") {
         badge.className = "badge bg-success fs-6";
         badge.innerHTML = `<i class="bi bi-check-circle"></i> Modo: ATENDIMENTO`;
     } else {
         badge.className = "badge bg-warning text-dark fs-6";
         badge.innerHTML = `<i class="bi bi-lock"></i> Modo: GESTÃO`;
     }
+
+    return modoAtual;
+}
+
+const TELAS_ATENDIMENTO = ["contas", "lancar-item", "fechar-conta", "cozinha", "entregas"];
+const TELAS_GESTAO = ["usuarios", "tipos", "cardapio"];
+
+function telaPermitidaNoModo(tela, modo) {
+    if (TELAS_ATENDIMENTO.includes(tela)) {
+        return modo === "ATENDIMENTO";
+    }
+    if (TELAS_GESTAO.includes(tela)) {
+        return modo === "GESTAO";
+    }
+    // Telas como "configuracao" e "relatorio" ficam liberadas em ambos os modos
+    return true;
+}
+
+function obterTelaFallback(modo) {
+    return modo === "ATENDIMENTO" ? "contas" : "configuracao";
 }
 
 // Roteador com verificação das precondições de Modo da ERSw
-async function navegarPara(tela, param = null) {
-    atualizarModoSistema();
+async function navegarPara(tela, param = null, { redirecionarFallback = true } = {}) {
+    const modoAtual = await atualizarModoSistema();
     document.getElementById("alertContainer").innerHTML = "";
 
-    const telasAtendimento = ["contas", "lancar-item", "fechar-conta", "cozinha", "entregas"];
-    const telasGestao = ["usuarios", "tipos", "cardapio"];
+    let telaAlvo = tela;
+    let paramAlvo = param;
 
-    if (telasAtendimento.includes(tela) && estadoGlobal.configuracao?.modo_operacao !== "ATENDIMENTO") {
-        mostrarAlerta("Acesso bloqueado: o MyBar está em <strong>Modo GESTÃO</strong>. Libere os atendimentos em <em>Configuração do Sistema</em>.", "warning");
-        return;
+    if (!telaPermitidaNoModo(tela, modoAtual)) {
+        if (modoAtual !== "ATENDIMENTO" && TELAS_ATENDIMENTO.includes(tela)) {
+            mostrarAlerta(
+                "Acesso bloqueado: o MyBar está em <strong>Modo GESTÃO</strong>. Redirecionado para uma tela permitida.",
+                "warning"
+            );
+        } else if (modoAtual !== "GESTAO" && TELAS_GESTAO.includes(tela)) {
+            mostrarAlerta(
+                "Acesso bloqueado: o MyBar está em <strong>Modo ATENDIMENTO</strong>. Redirecionado para uma tela permitida.",
+                "warning"
+            );
+        }
+
+        if (!redirecionarFallback) {
+            return;
+        }
+
+        telaAlvo = obterTelaFallback(modoAtual);
+        paramAlvo = null;
     }
 
-    if (telasGestao.includes(tela) && estadoGlobal.configuracao?.modo_operacao !== "GESTAO") {
-        mostrarAlerta("Acesso bloqueado: o MyBar está em <strong>Modo ATENDIMENTO</strong>. Feche os atendimentos em <em>Configuração do Sistema</em> para alterar cadastros.", "warning");
-        return;
-    }
+    estadoGlobal.telaAtual = telaAlvo;
+    estadoGlobal.paramAtual = paramAlvo;
 
-    switch (tela) {
+    switch (telaAlvo) {
         case "configuracao":
             await renderTelaConfiguracao();
             break;
@@ -79,10 +117,10 @@ async function navegarPara(tela, param = null) {
             await renderTelaContas();
             break;
         case "lancar-item":
-            await renderTelaLancarItem(param);
+            await renderTelaLancarItem(paramAlvo);
             break;
         case "fechar-conta":
-            await renderTelaFecharConta(param);
+            await renderTelaFecharConta(paramAlvo);
             break;
         case "cozinha":
             await renderTelaCozinha();
@@ -91,12 +129,22 @@ async function navegarPara(tela, param = null) {
             await renderTelaEntregas();
             break;
         default:
+            estadoGlobal.telaAtual = "configuracao";
+            estadoGlobal.paramAtual = null;
             await renderTelaConfiguracao();
+    }
+}
+
+// Chame esta função sempre que o modo do sistema for alterado (ex.: ao salvar na tela de configuração)
+async function verificarTelaAtivaAposMudancaModo() {
+    const modoAtual = await atualizarModoSistema();
+    if (!telaPermitidaNoModo(estadoGlobal.telaAtual, modoAtual)) {
+        await navegarPara(estadoGlobal.telaAtual, estadoGlobal.paramAtual, { redirecionarFallback: true });
     }
 }
 
 // Inicialização ao carregar a página
 document.addEventListener("DOMContentLoaded", async () => {
     await atualizarModoSistema();
-    await navegarPara("configuracao");
+    await navegarPara(obterTelaFallback(estadoGlobal.modo_operacao));
 });
