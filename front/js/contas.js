@@ -2,9 +2,13 @@
 let cacheContas = [];
 let itemCardapioSelecionado = null;
 
-// =========================================================================
+// Controle em memória para o lançamento de itens (UC1)
+let itensEmMemoria = [];
+let exclusoesPendentes = [];
+
+
 // 1. TELA DE REGISTRO E PESQUISA DE CONTAS (UC1 - Fluxo Principal)
-// =========================================================================
+
 async function renderTelaContas() {
     document.getElementById("appContent").innerHTML = `
         <div class="card shadow-sm mb-4">
@@ -69,6 +73,10 @@ async function carregarListaContas() {
     const aberta = document.getElementById("buscaContaAberta")?.value || "";
 
     cacheContas = await api.get(`/contas?num=${numero}&cpf=${encodeURIComponent(cpf)}&nome=${encodeURIComponent(nome)}&status=${aberta}`) || [];
+
+    // Ordenadas pelo nome do cliente em ordem crescente (UC1)
+    cacheContas.sort((a, b) => (a.cliente?.nome || "").localeCompare(b.cliente?.nome || "", "pt-BR"));
+
     const tbody = document.getElementById("tabelaContasBody");
 
     if (cacheContas.length === 0) {
@@ -97,9 +105,9 @@ async function carregarListaContas() {
     }).join("");
 }
 
-// =========================================================================
+
 // 2. MODAL DE NOVA CONTA / ALTERAÇÃO / VISUALIZAÇÃO
-// =========================================================================
+
 function abrirModalConta(modo, id = null) {
     const conta = id ? (cacheContas.find(c => c.num === id) || {}) : {};
     const cliente = conta.cliente || {};
@@ -194,13 +202,13 @@ function abrirModalConta(modo, id = null) {
             e.preventDefault();
             const contaId = document.getElementById("contaId").value;
             const payload = {
-                cliente:{
+                cliente: {
                     cpf: document.getElementById("contaCpf").value,
                     nome: document.getElementById("contaNome").value,
                     celular: document.getElementById("contaCelular").value,
                     sexo: document.getElementById("contaSexo").value,
                 },
-                conta:{
+                conta: {
                     num: parseInt(document.getElementById("contaNumero").value),
                     data_abertura: document.getElementById("contaData").value,
                     hora_abertura: document.getElementById("contaHora").value,
@@ -210,7 +218,6 @@ function abrirModalConta(modo, id = null) {
                     senha: document.getElementById("contaSenhaGarcom").value
                 },
                 num_antigo: contaId
-
             };
 
             if (contaId) {
@@ -231,7 +238,6 @@ async function buscarClientePorCpf() {
     const cpf = document.getElementById("contaCpf")?.value?.trim();
     if (!cpf) return;
     try {
-        console.log(cpf);
         const res = await fetch(`${API_BASE_URL}/clientes/cpf/${encodeURIComponent(cpf)}`);
         if (res.ok) {
             const cliente = await res.json();
@@ -251,13 +257,20 @@ async function excluirConta(id) {
     await carregarListaContas();
 }
 
-// =========================================================================
-// 3. TELA DE REGISTRO DE ITENS EM CONTA (Lançar Item)
-// =========================================================================
+
+// 3. TELA DE REGISTRO DE ITENS EM CONTA (Em Memória até clicar em Salvar)
+
 async function renderTelaLancarItem(contaId) {
     const conta = (await api.get(`/contas?num=${contaId}`))[0];
     const cardapio = await api.get("/cardapio") || [];
+    const itensBanco = await api.get(`/contas/${contaId}/itens`) || [];
+
     itemCardapioSelecionado = null;
+    exclusoesPendentes = [];
+    itensEmMemoria = itensBanco
+        .filter(i => i.ativo === true && i.descricao !== "Entrada" && i.descricao !== "Gorjeta")
+        .map(i => ({ ...i, persistido: true }));
+
     const datalistOptions = cardapio.map(i => 
         `<option value="${i.cod}">${i.descricao} - R$ ${Number(i.valor).toFixed(2)}</option>`
     ).join("");
@@ -265,7 +278,7 @@ async function renderTelaLancarItem(contaId) {
     document.getElementById("appContent").innerHTML = `
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h4 class="mb-0"><i class="bi bi-cart-plus"></i> Registro de Itens em Conta</h4>
-            <button class="btn btn-outline-secondary" onclick="navegarPara('contas')">
+            <button class="btn btn-outline-secondary" onclick="voltarDeLancarItem()">
                 <i class="bi bi-arrow-left"></i> Voltar para Contas
             </button>
         </div>
@@ -324,7 +337,7 @@ async function renderTelaLancarItem(contaId) {
                     </div>
                     <div class="col-md-4 d-flex align-items-end">
                         <button type="submit" class="btn btn-primary w-100">
-                            <i class="bi bi-plus-circle"></i> Inserir Item
+                            <i class="bi bi-plus-circle"></i> Inserir
                         </button>
                     </div>
                 </form>
@@ -333,7 +346,10 @@ async function renderTelaLancarItem(contaId) {
 
         <!-- Tabela de Itens na Conta -->
         <div class="card shadow-sm">
-            <div class="card-header card-header-custom">Itens na Conta</div>
+            <div class="card-header card-header-custom d-flex justify-content-between align-items-center">
+                <span>Itens na Conta</span>
+                <span id="badgePendencias" class="badge bg-warning text-dark d-none">Alterações não salvas</span>
+            </div>
             <div class="card-body">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle">
@@ -351,7 +367,7 @@ async function renderTelaLancarItem(contaId) {
                     </table>
                 </div>
                 <div class="text-end mt-3">
-                    <button class="btn btn-success" onclick="salvarLançamentoItens()">
+                    <button class="btn btn-success btn-lg" onclick="salvarLancamentoItens(${conta.num})">
                         <i class="bi bi-check-lg"></i> Salvar
                     </button>
                 </div>
@@ -359,7 +375,7 @@ async function renderTelaLancarItem(contaId) {
         </div>
     `;
 
-    renderTabelaItensDaConta(conta);
+    renderTabelaItensDaConta(conta.num);
 
     document.getElementById("formLancarItem").addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -368,19 +384,45 @@ async function renderTelaLancarItem(contaId) {
             return;
         }
 
-        const payload = {
-            codigoItem: parseInt(document.getElementById("lancCodigoItem").value),
-            quant: parseInt(document.getElementById("lancQuantidade").value),
-            garcom:{
-                cod: parseInt(document.getElementById("lancCodigoGarcom").value),
-                senha: document.getElementById("lancSenhaGarcom").value
-            }
-            
-        };
+        const codGarcom = parseInt(document.getElementById("lancCodigoGarcom").value);
+        const senhaGarcom = document.getElementById("lancSenhaGarcom").value;
 
-        await api.post(`/contas/${contaId}/itens`, payload);
-        mostrarAlerta("Item inserido na conta (Status: Solicitado)!");
-        await renderTelaLancarItem(contaId);
+        // Subfluxo Verificar Senha de Garçom antes de adicionar na memória
+        const usuarios = await api.get("/usuarios") || [];
+        const garcomValido = usuarios.find(u => u.cod === codGarcom && u.senha === senhaGarcom && u.tipo === "GARCOM");
+        if (!garcomValido) {
+            mostrarAlerta("Código ou senha de Garçom inválidos!", "danger");
+            return;
+        }
+
+        const quant = parseInt(document.getElementById("lancQuantidade").value);
+
+        // Guarda na memória (só envia ao Spring Boot ao apertar Salvar)
+        itensEmMemoria.push({
+            persistido: false,
+            itemDeCardapio: itemCardapioSelecionado,
+            descricao: itemCardapioSelecionado.descricao,
+            quant: quant,
+            valor: itemCardapioSelecionado.valor,
+            status: "AGUARDANDO SALVAR",
+            payloadEnvio: {
+                codigoItem: itemCardapioSelecionado.cod,
+                quant: quant,
+                garcom: {
+                    cod: codGarcom,
+                    senha: senhaGarcom
+                }
+            }
+        });
+
+        document.getElementById("lancCodigoItem").value = "";
+        document.getElementById("lancDescricaoItem").value = "";
+        document.getElementById("lancValorUnitario").value = "";
+        document.getElementById("lancQuantidade").value = 1;
+        itemCardapioSelecionado = null;
+
+        mostrarAlerta("Item adicionado à lista em memória. Clique em 'Salvar' para confirmar!", "info");
+        renderTabelaItensDaConta(conta.num);
     });
 }
 
@@ -389,6 +431,7 @@ async function buscarItemCardapioPorCodigo() {
     if (!codigo) return;
     try {
         const item = (await api.get(`/cardapio?cod=${codigo}`))[0];
+        if (!item) throw new Error("Item não encontrado");
         itemCardapioSelecionado = item;
         document.getElementById("lancDescricaoItem").value = item.descricao;
         document.getElementById("lancValorUnitario").value = `R$ ${Number(item.valor).toFixed(2)}`;
@@ -399,39 +442,44 @@ async function buscarItemCardapioPorCodigo() {
     }
 }
 
-async function renderTabelaItensDaConta(conta) {
+function renderTabelaItensDaConta(contaNum) {
     const tbody = document.getElementById("tabelaItensContaBody");
-    const itens = (await api.get(`/contas/${conta.num}/itens`)).filter(i => i.ativo === true && 
-        i.descricao !== "Entrada" && i.descricao !== "Gorjeta");
+    const temPendencias = exclusoesPendentes.length > 0 || itensEmMemoria.some(i => !i.persistido);
 
-    if (itens.length === 0) {
+    const badge = document.getElementById("badgePendencias");
+    if (badge) badge.classList.toggle("d-none", !temPendencias);
+
+    if (itensEmMemoria.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Nenhum item lançado nesta conta.</td></tr>`;
         return;
     }
 
-    tbody.innerHTML = itens.map(ic => `
-        <tr>
-            <td><strong>${ic.itemDeCardapio?.cod || "-"}</strong></td>
-            <td>${ic.itemDeCardapio?.descricao || ic.descricao}</td>
-            <td>${ic.quant}</td>
-            <td>R$ ${Number(ic.valor).toFixed(2)}</td>
-            <td><span class="badge bg-info text-dark">${ic.status || "SOLICITADO"}</span></td>
-            <td>
-                <button class="btn btn-sm btn-danger" onclick="abrirModalExclusaoItem(${conta.num}, ${ic.id})">
-                    Excluir
-                </button>
-            </td>
-        </tr>
-    `).join("");
-}
+    tbody.innerHTML = itensEmMemoria.map((ic, index) => {
+        const badgeStatus = ic.persistido
+            ? `<span class="badge bg-info text-dark">${ic.status || "SOLICITADO"}</span>`
+            : `<span class="badge bg-warning text-dark">Não salvo (Memória)</span>`;
 
-function salvarLançamentoItens() {
-    mostrarAlerta("Itens salvos e encaminhados para atendimento!");
-    navegarPara("contas");
+        return `
+            <tr class="${!ic.persistido ? "table-warning" : ""}">
+                <td><strong>${ic.itemDeCardapio?.cod || "-"}</strong></td>
+                <td>${ic.itemDeCardapio?.descricao || ic.descricao}</td>
+                <td>${ic.quant}</td>
+                <td>R$ ${Number(ic.valor).toFixed(2)}</td>
+                <td>${badgeStatus}</td>
+                <td>
+                    <button class="btn btn-sm btn-danger" onclick="abrirModalExclusaoItem(${contaNum}, ${index})">
+                        Excluir
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join("");
 }
 
 // Modal de Autorização de Administrador para Excluir Item Lançado
-function abrirModalExclusaoItem(contaId, itemContaId) {
+function abrirModalExclusaoItem(contaNum, indexMemoria) {
+    const itemAlvo = itensEmMemoria[indexMemoria];
+
     document.getElementById("modalContainer").innerHTML = `
         <div class="modal fade" id="modalConfirmarExclusaoItem" tabindex="-1">
             <div class="modal-dialog">
@@ -467,29 +515,78 @@ function abrirModalExclusaoItem(contaId, itemContaId) {
 
     document.getElementById("formConfirmarExclusaoItem").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const payload = {
-            nome: document.getElementById("adminUserItem").value,
-            senha: document.getElementById("adminPassItem").value
-        };
-        console.log(payload.usuario);
-        await api.delete(`/contas/${contaId}/itens/${itemContaId}`, payload);
+        const nomeAdmin = document.getElementById("adminUserItem").value;
+        const senhaAdmin = document.getElementById("adminPassItem").value;
+
+        // Valida credenciais do Administrador antes de remover da memória
+        const usuarios = await api.get("/usuarios") || [];
+        const adminValido = usuarios.find(u => u.nome === nomeAdmin && u.senha === senhaAdmin && u.tipo === "ADMINISTRADOR");
+        if (!adminValido) {
+            mostrarAlerta("Usuário ou senha de Administrador inválidos!", "danger");
+            return;
+        }
+
+        // Se o item já existia no banco, agenda o DELETE para quando clicar em Salvar
+        if (itemAlvo.persistido) {
+            exclusoesPendentes.push({
+                itemContaId: itemAlvo.id,
+                payloadAdmin: {
+                    nome: nomeAdmin,
+                    senha: senhaAdmin
+                }
+            });
+        }
+
+        itensEmMemoria.splice(indexMemoria, 1);
         modal.hide();
-        mostrarAlerta("Item removido com autorização do administrador!");
-        await renderTelaLancarItem(contaId);
+        mostrarAlerta("Item removido da lista. Clique em 'Salvar' para confirmar!", "info");
+        renderTabelaItensDaConta(contaNum);
     });
 }
 
-// =========================================================================
+async function salvarLancamentoItens(contaNum) {
+    const novosItens = itensEmMemoria.filter(i => !i.persistido);
+
+    if (exclusoesPendentes.length === 0 && novosItens.length === 0) {
+        mostrarAlerta("Nenhuma alteração pendente para salvar.", "info");
+        await navegarPara("contas");
+        return;
+    }
+
+    // 1. Envia exclusões confirmadas ao Spring Boot
+    for (const exc of exclusoesPendentes) {
+        await api.delete(`/contas/${contaNum}/itens/${exc.itemContaId}`, exc.payloadAdmin);
+    }
+
+    // 2. Envia novos itens inseridos ao Spring Boot
+    for (const novo of novosItens) {
+        await api.post(`/contas/${contaNum}/itens`, novo.payloadEnvio);
+    }
+
+    exclusoesPendentes = [];
+    mostrarAlerta("Itens salvos e encaminhados para atendimento!");
+    await navegarPara("contas");
+}
+
+function voltarDeLancarItem() {
+    const temPendencias = exclusoesPendentes.length > 0 || itensEmMemoria.some(i => !i.persistido);
+    if (temPendencias && !confirm("Existem itens inseridos ou excluídos que ainda não foram salvos. Deseja sair e descartar?")) {
+        return;
+    }
+    navegarPara("contas");
+}
+
+
 // 4. TELA DE FECHAMENTO DE CONTA (Ingresso + Gorjeta + Pagamentos)
-// =========================================================================
+
 async function renderTelaFecharConta(contaId) {
-    // O endpoint /fechamento retorna a conta já com o cálculo de Entrada (0010) e Gorjeta (9000)
     const resumo = await api.get(`/contas/${contaId}/fechamento`);
     const conta = (await api.get(`/contas?num=${contaId}`))[0];
 
     const valorTotal = Number(resumo.valorTotal || 0);
     const totalPagamentos = Number(resumo.totalPagamentos || 0);
     const restante = Math.max(0, valorTotal - totalPagamentos);
+    const pagamentosConferem = Math.abs(valorTotal - totalPagamentos) < 0.01;
 
     const itensHtml = (resumo.itensFechamento || []).map(item => `
         <tr>
@@ -590,7 +687,7 @@ async function renderTelaFecharConta(contaId) {
         </div>
 
         <div class="row g-4">
-            <!-- Itens na Conta (incluindo Entrada 0010 e Gorjeta 9000) -->
+            <!-- Itens na Conta (incluindo Entrada e Gorjeta) -->
             <div class="col-md-6">
                 <div class="card shadow-sm h-100">
                     <div class="card-header card-header-custom">Itens na Conta (com Entrada e Gorjeta)</div>
@@ -627,9 +724,14 @@ async function renderTelaFecharConta(contaId) {
                                 <tbody>${pagamentosHtml}</tbody>
                             </table>
                         </div>
-                        <button class="btn btn-success btn-lg w-100 mt-3" onclick="concluirFechamentoConta(${contaId})">
-                            <i class="bi bi-check2-circle"></i> Concluir Fechamento
-                        </button>
+                        <div>
+                            <button class="btn btn-success btn-lg w-100 mt-3" 
+                                onclick="concluirFechamentoConta(${contaId}, ${valorTotal}, ${totalPagamentos})"
+                                ${!pagamentosConferem ? "disabled" : ""}>
+                                <i class="bi bi-check2-circle"></i> Concluir Fechamento
+                            </button>
+                            ${!pagamentosConferem ? `<small class="text-danger d-block text-center mt-2">A soma dos pagamentos deve ser igual ao Valor Total para fechar a conta.</small>` : ""}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -645,7 +747,6 @@ async function renderTelaFecharConta(contaId) {
                 cod: parseInt(document.getElementById("pagCodigoGarcom").value),
                 senha: document.getElementById("pagSenhaGarcom").value
             }
-            
         };
         await api.post(`/contas/${contaId}/pagamentos`, payload);
         mostrarAlerta("Pagamento registrado com sucesso!");
@@ -701,7 +802,11 @@ function abrirModalExclusaoPagamento(contaId, pagamentoId) {
     });
 }
 
-async function concluirFechamentoConta(contaId) {
+async function concluirFechamentoConta(contaId, valorTotal, totalPagamentos) {
+    if (Math.abs(valorTotal - totalPagamentos) >= 0.01) {
+        mostrarAlerta("Erro: A soma dos pagamentos não confere com o Valor Total da conta!", "danger");
+        return;
+    }
     await api.post(`/contas/${contaId}/fechar`);
     mostrarAlerta("Conta fechada com sucesso!");
     await navegarPara("contas");
