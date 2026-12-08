@@ -1,5 +1,5 @@
 let estadoGlobal = {
-    modo_operacao: "GESTAO", // GESTAO
+    modo_operacao: "GESTAO",
     configuracao: null
 };
 
@@ -41,10 +41,23 @@ async function atualizarModoSistema() {
     }
 }
 
-// Roteador simples entre as telas da ERSw
+// Roteador com verificação das precondições de Modo da ERSw
 async function navegarPara(tela, param = null) {
     document.getElementById("alertContainer").innerHTML = "";
-    
+
+    const telasAtendimento = ["contas", "lancar-item", "fechar-conta", "cozinha", "entregas"];
+    const telasGestao = ["usuarios", "tipos", "cardapio"];
+
+    if (telasAtendimento.includes(tela) && estadoGlobal.modo_operacao !== "ATENDIMENTO") {
+        mostrarAlerta("Acesso bloqueado: o MyBar está em <strong>Modo GESTÃO</strong>. Libere os atendimentos em <em>Configuração do Sistema</em>.", "warning");
+        return;
+    }
+
+    if (telasGestao.includes(tela) && estadoGlobal.modo_operacao !== "GESTAO") {
+        mostrarAlerta("Acesso bloqueado: o MyBar está em <strong>Modo ATENDIMENTO</strong>. Feche os atendimentos em <em>Configuração do Sistema</em> para alterar cadastros.", "warning");
+        return;
+    }
+
     switch (tela) {
         case "configuracao":
             await renderTelaConfiguracao();
@@ -65,10 +78,10 @@ async function navegarPara(tela, param = null) {
             await renderTelaContas();
             break;
         case "lancar-item":
-            await renderTelaLancarItem(param); // param = id ou numero da conta
+            await renderTelaLancarItem(param);
             break;
         case "fechar-conta":
-            await renderTelaFecharConta(param); // param = id ou numero da conta
+            await renderTelaFecharConta(param);
             break;
         case "cozinha":
             await renderTelaCozinha();
@@ -77,7 +90,7 @@ async function navegarPara(tela, param = null) {
             await renderTelaEntregas();
             break;
         default:
-            await renderTelaContas();
+            await renderTelaConfiguracao();
     }
 }
 
