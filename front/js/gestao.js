@@ -631,9 +631,19 @@ async function renderTelaRelatorio() {
 
     document.getElementById("formRelatorio").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const inicio = document.getElementById("relDataInicio").value;
-        const fim = document.getElementById("relDataFim").value;
+        let inicio = document.getElementById("relDataInicio").value;
+        let fim = document.getElementById("relDataFim").value;
         const rel = await api.get(`/relatorios/contas?inicio=${inicio}&fim=${fim}`);
+
+        if (inicio !== ""){
+            const [ano, mes, dia] = inicio.split("-");
+            inicio = `${dia}/${mes}/${ano}`;
+        }
+
+        if (fim !== ""){
+            const [ano, mes, dia] = fim.split("-");
+            fim = `${dia}/${mes}/${ano}`;
+        }
 
         const detalhamentoHtml = Object.entries(rel.detalhamentoPorTipo || {})
             .map(([tipo, valor]) => `<li class="list-group-item d-flex justify-content-between"><span>${tipo}</span><strong>R$ ${Number(valor).toFixed(2)}</strong></li>`)
