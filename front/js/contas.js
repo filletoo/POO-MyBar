@@ -140,7 +140,7 @@ function abrirModalConta(modo, id = null) {
                                 <div class="col-md-8">
                                     <label class="form-label">Nome*</label>
                                     <input type="text" maxlength="255" class="form-control" id="contaNome" 
-                                        value="${cliente.nome || ""}" ${somenteLeitura} required>
+                                        value="${cliente.nome || ""}" ${somenteLeitura} pattern=".*\\S.*" required>
                                 </div>
                                 <div class="col-md-4">
                                     <label class="form-label">Celular* (99 99999-9999)</label>

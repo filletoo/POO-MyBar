@@ -190,7 +190,7 @@ function abrirModalUsuario(modo, id = null) {
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Nome*</label>
-                                <input type="text" maxlength="255" class="form-control" id="usuarioNome" value="${usuario.nome || ""}" ${somenteLeitura} required>
+                                <input type="text" maxlength="255" class="form-control" id="usuarioNome" value="${usuario.nome || ""}" ${somenteLeitura} pattern=".*\\S.*" required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Tipo*</label>
@@ -207,7 +207,7 @@ function abrirModalUsuario(modo, id = null) {
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Senha* (evitar sequências fáceis como 1234 ou 0000)</label>
-                                <input type="password" class="form-control" id="usuarioSenha" value="${usuario.senha || ""}" ${somenteLeitura} required>
+                                <input type="password" class="form-control" id="usuarioSenha" value="${usuario.senha || ""}" ${somenteLeitura} pattern=".*\\S.*" required>
                             </div>
                         </div>
                         <div class="modal-footer">
@@ -350,7 +350,7 @@ function abrirModalTipo(modo, id = null) {
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Descrição*</label>
-                                <input type="text" maxlength="255" class="form-control" id="tipoDescricao" value="${tipo.descricao || ""}" ${somenteLeitura} required>
+                                <input type="text" maxlength="255" class="form-control" id="tipoDescricao" value="${tipo.descricao || ""}" ${somenteLeitura} pattern=".*\\S.*" required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Gorjeta (%)*</label>
@@ -527,7 +527,7 @@ function abrirModalItemCardapio(modo, id = null) {
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Descrição*</label>
-                                <input type="text" maxlength="255" class="form-control" id="itemDescricao" value="${item.descricao || ""}" ${somenteLeitura} required>
+                                <input type="text" maxlength="255" class="form-control" id="itemDescricao" value="${item.descricao || ""}" ${somenteLeitura} pattern=".*\\S.*" required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Tipo de Item*</label>
