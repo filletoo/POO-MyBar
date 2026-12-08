@@ -46,7 +46,6 @@ public class UsuarioController {
 			@RequestParam(required = false) Integer cod) {
 		if (nome != null) nome = (nome.isBlank() ? null: nome.trim());
 		List<Usuario> busca = usuarioService.buscar(cod, nome);
-		for (Usuario c: busca) System.out.println("Usuario: " + c.getCod() + " Senha: " + c.getSenha() + " Tipo: " + c.getTipo());
 		return busca;
 	}
 

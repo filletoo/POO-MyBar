@@ -9,6 +9,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 @Data
@@ -19,8 +20,7 @@ public class TipoDeItem {
 	@Column(name = "cod")
 	private Integer cod;
 	
-	//@NotBlank(message = "O nome é obrigatório")
-	//@Size(min = 3, message = "O nome deve ter no mínimo 3 caracteres")
+	@NotBlank(message = "A descrição é obrigatório")
 	@Column(name = "descricao", columnDefinition = "TEXT", nullable = false)
 	private String descricao;
 	

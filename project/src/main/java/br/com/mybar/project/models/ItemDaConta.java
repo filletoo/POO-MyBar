@@ -22,8 +22,6 @@ public class ItemDaConta {
 	@Column(name = "id")
 	private Integer id;
 	
-	//@NotBlank(message = "O nome é obrigatório")
-	//@Size(min = 3, message = "O nome deve ter no mínimo 3 caracteres")
 	@Column(name = "status")
 	private String status;
 	

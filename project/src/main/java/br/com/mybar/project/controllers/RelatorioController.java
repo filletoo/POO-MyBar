@@ -37,7 +37,8 @@ public class RelatorioController {
         List<Conta> contas = contaService.listar().stream()
                 .filter(c -> c.getData_abertura() != null
                         && !c.getData_abertura().isBefore(dIni)
-                        && !c.getData_abertura().isAfter(dFim))
+                        && !c.getData_abertura().isAfter(dFim)
+                        && c.getStatus() == false)
                 .toList();
 
         float totalIngressos = 0f;

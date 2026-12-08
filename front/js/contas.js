@@ -597,7 +597,7 @@ async function renderTelaFecharConta(contaId) {
         </tr>
     `).join("");
 
-    const pagamentosAtivos = (resumo.pagamentos || []).filter(p => p.ativo !== false);
+    const pagamentosAtivos = (resumo.pagamentos || []).filter(p => p.ativo);
     const pagamentosHtml = pagamentosAtivos.length > 0
         ? pagamentosAtivos.map(p => `
             <tr>

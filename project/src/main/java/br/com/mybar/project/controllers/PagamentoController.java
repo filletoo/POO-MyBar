@@ -53,8 +53,9 @@ public class PagamentoController {
 	public ResponseEntity<?> resumoFechamento(@PathVariable Integer num) {
 		Conta conta = contaService.findById(num)
 				.orElseThrow(() -> new NoSuchElementException("Conta não encontrada."));
+		
 		Map<String, Object> resumo = new LinkedHashMap<>();
-
+		
 		calcularEntrada(num);
 		calcularGorjeta(num);
 		

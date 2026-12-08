@@ -15,6 +15,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 @Data
@@ -25,13 +27,10 @@ public class Conta {
 	@Column(name = "num")
 	private Integer num;
 	
-	//@NotBlank(message = "O nome é obrigatório")
-	//@Size(min = 3, message = "O nome deve ter no mínimo 3 caracteres")
 	@Column(name = "status", nullable = false)
 	private Boolean status = true;
 	
-	//@Email(message = "Insira um email válido")
-	//@NotBlank(message = "O email é obrigatório")
+	
 	@Column(name = "data_abertura", nullable = false)
 	private LocalDate data_abertura;
 	

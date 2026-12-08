@@ -10,6 +10,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 @Data
@@ -20,14 +21,15 @@ public class Cliente {
 	@Column(name = "cpf", length = 20)
 	private String cpf;
 	
-	//@NotBlank(message = "O nome é obrigatório")
-	//@Size(min = 3, message = "O nome deve ter no mínimo 3 caracteres")
+	@NotBlank(message = "O nome é obrigatório")
 	@Column(name = "nome", columnDefinition = "TEXT", nullable = false)
 	private String nome;
 	
+	@NotBlank(message = "O celular é obrigatório")
 	@Column(name = "celular", length = 20, nullable = false)
 	private String celular;
 	
+	@NotBlank(message = "O sexo é obrigatório")
 	@Column(name = "sexo", length = 30, nullable = false)
 	private String sexo;
 	

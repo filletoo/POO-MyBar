@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 @Data
@@ -21,13 +22,10 @@ public class ItemDeCardapio {
 	@Column(name = "cod")
 	private Integer cod;
 	
-	//@NotBlank(message = "O nome é obrigatório")
-	//@Size(min = 3, message = "O nome deve ter no mínimo 3 caracteres")
+	@NotBlank(message = "A descrição é obrigatório")
 	@Column(name = "descricao", columnDefinition = "TEXT", nullable = false)
 	private String descricao;
 	
-	//@Email(message = "Insira um email válido")
-	//@NotBlank(message = "O email é obrigatório")
 	@Column(name = "valor", nullable = false)
 	private float valor;
 	
