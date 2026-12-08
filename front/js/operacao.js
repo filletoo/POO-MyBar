@@ -1,9 +1,7 @@
 // Guarda o ID do item selecionado na tela de Entregas para vincular ao formulário inferior
 let itemEntregaSelecionadoId = null;
 
-// =========================================================================
 // 1. CONTROLE DA COZINHA (UC7)
-// =========================================================================
 async function renderTelaCozinha() {
     document.getElementById("appContent").innerHTML = `
         <div class="card shadow-sm mb-4">
@@ -60,9 +58,14 @@ async function renderTelaCozinha() {
 async function carregarPedidosCozinha() {
     const conta = document.getElementById("buscaCozinhaConta")?.value || "";
     const status = document.getElementById("buscaCozinhaStatus")?.value || "";
-    
-    const pedidos = (await api.get(`/cozinha/pedidos?conta=${conta}&status=${status}`) || []).filter(i => i.ativo);
-    
+
+    const pedidos = (await api.get(`/cozinha/pedidos?conta=${conta}&status=${status}`) || [])
+        .filter(i => i.ativo);
+
+    // Ordenados por status: Solicitado -> Recebido -> Entregue (UC7)
+    const ordemCozinha = { SOLICITADO: 1, RECEBIDO: 2, ENTREGUE: 3 };
+    pedidos.sort((a, b) => (ordemCozinha[a.status] || 99) - (ordemCozinha[b.status] || 99));
+
     const tbody = document.getElementById("tabelaCozinhaBody");
 
     if (pedidos.length === 0) {
@@ -74,9 +77,9 @@ async function carregarPedidosCozinha() {
         const isSolicitado = p.status === "SOLICITADO";
         const isRecebido = p.status === "RECEBIDO";
         let data, hora;
-        if (isSolicitado) {data = p.data_solicitacao; hora = p.hora_solicitacao;}
-        else if (isRecebido) {data = p.data_receb_cozinha; hora = p.hora_receb_cozinha;}
-        else {data = p.data_entrega_cozinha; hora = p.hora_entrega_cozinha;}
+        if (isSolicitado) { data = p.data_solicitacao || ""; hora = p.hora_solicitacao || ""; }
+        else if (isRecebido) { data = p.data_receb_cozinha || ""; hora = p.hora_receb_cozinha || ""; }
+        else { data = p.data_entrega_cozinha || ""; hora = p.hora_entrega_cozinha || ""; }
 
         let badgeStatus = `<span class="badge bg-secondary">${p.status}</span>`;
         if (isSolicitado) badgeStatus = `<span class="badge bg-warning text-dark">Solicitado</span>`;
@@ -85,8 +88,8 @@ async function carregarPedidosCozinha() {
 
         return `
             <tr>
-                <td><strong>${p.conta?.num}</strong></td>
-                <td>${p.itemDeCardapio?.tipoItem?.descricao}</td>
+                <td><strong>${p.conta?.num || "-"}</strong></td>
+                <td>${p.itemDeCardapio?.tipoItem?.descricao || "-"}</td>
                 <td>${p.descricao}</td>
                 <td>${p.quant}</td>
                 <td>${data} ${hora}</td>
@@ -118,9 +121,7 @@ async function entregarPedidoCozinha(itemContaId) {
     await carregarPedidosCozinha();
 }
 
-// =========================================================================
 // 2. CONTROLE DE ENTREGAS - BALCÃO (UC8)
-// =========================================================================
 async function renderTelaEntregas() {
     itemEntregaSelecionadoId = null;
 
@@ -224,8 +225,7 @@ async function renderTelaEntregas() {
 
         await api.post(`/entregas/pedidos/${itemEntregaSelecionadoId}/entregar`, payload);
         mostrarAlerta("Entrega registrada com sucesso para o garçom!");
-        
-        // Limpa seleção e recarrega tabela
+
         itemEntregaSelecionadoId = null;
         document.getElementById("formRegistrarEntrega").reset();
         document.getElementById("infoItemSelecionadoEntrega").className = "alert alert-secondary py-2 mb-3";
@@ -239,7 +239,13 @@ async function carregarPedidosEntregas() {
     const conta = document.getElementById("buscaEntregaConta")?.value || "";
     const cliente = document.getElementById("buscaEntregaCliente")?.value || "";
 
-    const pedidos = (await api.get(`/entregas/pedidos?conta=${conta}&cliente=${encodeURIComponent(cliente)}`)).filter(i => i.ativo === true) || [];
+    const pedidos = (await api.get(`/entregas/pedidos?conta=${conta}&cliente=${encodeURIComponent(cliente)}`) || [])
+        .filter(i => i.ativo === true);
+
+    // Ordenados por status: Solicitado -> Em preparação -> Entregue (UC8)
+    const ordemEntregas = { SOLICITADO: 1, EM_PREPARACAO: 2, RECEBIDO: 2, ENTREGUE: 3 };
+    pedidos.sort((a, b) => (ordemEntregas[a.status] || 99) - (ordemEntregas[b.status] || 99));
+
     const tbody = document.getElementById("tabelaEntregasBody");
 
     if (pedidos.length === 0) {
@@ -249,13 +255,16 @@ async function carregarPedidosEntregas() {
 
     tbody.innerHTML = pedidos.map(p => {
         const isSolicitado = p.status === "SOLICITADO";
-        const isCozinha = p.cozinha === true;
-        
+        const isCozinha = p.itemDeCardapio?.tipoItem?.cozinha === true;
+
         // Conforme ERSw: <Receber> ativo apenas se status Solicitado e NÃO for item da Cozinha
         const podeReceber = isSolicitado && !isCozinha;
-        
-        // <Entregar> ativo se já foi recebido no balcão (EM_PREPARACAO/RECEBIDO) ou concluído pela cozinha
+
+        // <Entregar> ativo se já foi recebido no balcão ou concluído pela cozinha
         const podeEntregar = p.status === "EM_PREPARACAO" || p.status === "RECEBIDO";
+
+        const data = p.data_entrega_cozinha || p.data_receb_bar || p.data_solicitacao || "";
+        const hora = p.hora_entrega_cozinha || p.hora_receb_bar || p.hora_solicitacao || "";
 
         let badgeStatus = `<span class="badge bg-secondary">${p.status}</span>`;
         if (isSolicitado) badgeStatus = `<span class="badge bg-warning text-dark">Solicitado</span>`;
@@ -263,14 +272,16 @@ async function carregarPedidosEntregas() {
         if (p.status === "ENTREGUE") badgeStatus = `<span class="badge bg-success">Entregue</span>`;
 
         const destaqueLinha = itemEntregaSelecionadoId === p.id ? "table-info" : "";
+        const numConta = p.conta?.num || "";
 
         return `
             <tr class="${destaqueLinha}">
-                <td><strong>${p.conta?.num}</strong></td>
+                <td><strong>${numConta}</strong></td>
                 <td>${p.conta?.cliente?.nome || "-"}</td>
-                <td>${p.itemDeCardapio?.tipoItem?.descricao}</td>
+                <td>${p.itemDeCardapio?.tipoItem?.descricao || "-"}</td>
                 <td>${p.descricao}</td>
                 <td>${p.quant}</td>
+                <td>${data} ${hora}</td>
                 <td>${badgeStatus}</td>
                 <td>
                     ${podeReceber ? `
@@ -280,7 +291,7 @@ async function carregarPedidosEntregas() {
                     ` : ""}
                     ${podeEntregar ? `
                         <button class="btn btn-sm btn-success btn-acao" 
-                            onclick="selecionarPedidoParaEntrega(${p.id}, ${p.numeroConta}, '${p.descricao.replace(/'/g, "\\'")}')">
+                            onclick="selecionarPedidoParaEntrega(${p.id}, ${numConta}, '${p.descricao.replace(/'/g, "\\'")}')">
                             Entregar
                         </button>
                     ` : ""}
@@ -302,8 +313,7 @@ function selecionarPedidoParaEntrega(itemContaId, numeroConta, descricao) {
     const banner = document.getElementById("infoItemSelecionadoEntrega");
     banner.className = "alert alert-info py-2 mb-3";
     banner.innerHTML = `<i class="bi bi-check-circle-fill"></i> Pedido selecionado para entrega: <strong>Conta #${numeroConta} — ${descricao}</strong>. Preencha os dados abaixo e clique em <strong>Registrar Entrega</strong>.`;
-    
-    // Rola suavemente até o formulário inferior e foca no código do garçom
+
     document.getElementById("entCodigoGarcom").focus();
     carregarPedidosEntregas();
 }
