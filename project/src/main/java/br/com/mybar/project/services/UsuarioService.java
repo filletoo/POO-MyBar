@@ -99,7 +99,6 @@ public class UsuarioService {
         
 		if ("ADMINISTRADOR".equalsIgnoreCase(tipo)) {
 			if (senha.length() < 8) return false;
-			System.out.println("oi");
 			return temLetra && temNumero && temSimbolo;
 
 		}else {

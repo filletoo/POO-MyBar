@@ -89,7 +89,6 @@ public class UsuarioController {
 		
 		if (usuario.getCod() < 0 || usuario.getCod() > 9999) 
 			throw new IllegalArgumentException("O código deve ser um número entre 0 e 9999");
-		System.out.println("Tipo: " + usuario.getTipo() + ", Senha: " + usuario.getSenha());
 		//checa o tipo de senha
 		if(usuarioService.validarSenha(usuario.getSenha(), usuario.getTipo())) {
 			return ResponseEntity.ok(usuarioService.editar(usuario));

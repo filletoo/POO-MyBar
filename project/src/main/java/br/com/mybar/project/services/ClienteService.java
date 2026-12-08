@@ -55,7 +55,6 @@ public class ClienteService {
 	
 	public boolean validarCel(String cel) {
 		String limpo = limparCel(cel);
-		System.out.println(limpo);
 		if (limpo.length() != 11) return false;
 		
 		return true;

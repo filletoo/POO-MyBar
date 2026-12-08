@@ -40,7 +40,7 @@ public class ClienteController {
 				.orElseThrow(() -> new NoSuchElementException("Cliente não encontrado para o CPF informado."));
 	}
 
-	@PostMapping
+	/*@PostMapping
 	public ResponseEntity<Cliente> criar(@RequestBody Cliente cliente) {
 		return ResponseEntity.status(201).body(clienteService.criar(cliente));
 	}
@@ -62,5 +62,5 @@ public class ClienteController {
 
 		clienteService.excluir(cpf);
 		return ResponseEntity.noContent().build();
-	}
+	}*/
 }
