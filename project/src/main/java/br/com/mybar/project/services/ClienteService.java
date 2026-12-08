@@ -37,5 +37,28 @@ public class ClienteService {
 		repository.deleteById(cpf);
 		return true;
 	}
+	
+	public String limparCpf(String cpf) {
+		return cpf.replaceAll("[. \\-]", "");
+	}
+	
+	public boolean validarCpf(String cpf) {
+		String limpo = limparCpf(cpf);
+		if (limpo.length() != 11) return false;
+		
+		return true;
+	}
+	
+	public String limparCel(String cel) {
+		return cel.replaceAll("[()\\- ]", "");
+	}
+	
+	public boolean validarCel(String cel) {
+		String limpo = limparCel(cel);
+		System.out.println(limpo);
+		if (limpo.length() != 11) return false;
+		
+		return true;
+	}
 
 }

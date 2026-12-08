@@ -19,17 +19,13 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.mybar.project.DTOs.ContaDto;
 import br.com.mybar.project.DTOs.PagamentosDto;
 import br.com.mybar.project.models.Cliente;
-import br.com.mybar.project.models.Configuracao;
 import br.com.mybar.project.models.Conta;
 import br.com.mybar.project.models.FormaPagamento;
 import br.com.mybar.project.models.ItemDaConta;
 import br.com.mybar.project.models.ItemDeCardapio;
 import br.com.mybar.project.models.Usuario;
 import br.com.mybar.project.services.ClienteService;
-import br.com.mybar.project.services.ConfiguracaoService;
 import br.com.mybar.project.services.ContaService;
-import br.com.mybar.project.services.FormaPagamentoService;
-import br.com.mybar.project.services.ItemDaContaService;
 import br.com.mybar.project.services.UsuarioService;
 
 @RestController
@@ -40,18 +36,11 @@ public class ContaController{
 	private ContaService contaService;
 	private UsuarioService usuarioService;
 	private ClienteService clienteService;
-	private FormaPagamentoService pagamentoService;
-	private ItemDaContaService itemDaContaService;
-	private ConfiguracaoService configService;
 	
-	public ContaController(ContaService contaService, UsuarioService usuarioService, ClienteService clienteService, 
-			FormaPagamentoService pagamentoService, ItemDaContaService itemDaContaService, ConfiguracaoService configService) {
+	public ContaController(ContaService contaService, UsuarioService usuarioService, ClienteService clienteService) {
 		this.contaService = contaService;
 		this.usuarioService = usuarioService;
 		this.clienteService = clienteService;
-		this.pagamentoService = pagamentoService;
-		this.itemDaContaService = itemDaContaService;
-		this.configService = configService;
 	}
 	
 	@GetMapping
@@ -61,52 +50,60 @@ public class ContaController{
 		    @RequestParam(required = false) String nome,
 		    @RequestParam(required = false) Boolean status
 		    ) {
-			if (cpf != null && cpf.isEmpty()) cpf = null;
-			if (nome != null && nome.isEmpty()) nome = null;
+			if (cpf != null) cpf = (cpf.isBlank() ? null: cpf.trim());
+			if (nome != null) nome = (nome.isBlank() ? null: nome.trim());
+			
 		    return contaService.buscar(num, cpf, nome, status);
 			}
 	
 	@GetMapping("/pagamentos/{id}")
 	public PagamentosDto calcularPagamentos(@PathVariable Integer id) {
-		Optional<Conta> conta_ = contaService.findById(id);
+		Conta conta = contaService.findById(id).orElseThrow(() -> new NoSuchElementException("Conta não encontrada"));
 		
-		if (conta_.get() != null) {
-			Conta conta = conta_.get();
-			float total_pago = 0;
-			float total_itens = 0;
-			
-			for (FormaPagamento p: conta.getFormasPagamento()) {
-				total_pago += p.getValor();
-			}
-			
-			for (ItemDaConta p: conta.getItens()) {
-				ItemDeCardapio itemDeCardapio = p.getItemDeCardapio();
-				if (itemDeCardapio != null) {
-					total_itens += itemDeCardapio.getValor() * p.getQuant();
-				}
-			}
-			
-			return new PagamentosDto(total_pago, total_itens);
+		float total_pago = 0f;
+		float total_itens = 0f;
+		
+		for (FormaPagamento p: conta.getFormasPagamento()) {
+			total_pago += p.getValor();
 		}
-		return null;
 		
+		for (ItemDaConta p: conta.getItens()) {
+			ItemDeCardapio itemDeCardapio = p.getItemDeCardapio();
+			if (itemDeCardapio != null) {
+				total_itens += itemDeCardapio.getValor() * p.getQuant();
+			}
+		}
+		
+		return new PagamentosDto(total_pago, total_itens);
 	}
 
 	@PostMapping
 	public ResponseEntity<Conta> criar(@RequestBody ContaDto contaDto) {
-	    Usuario garcom = contaDto.getGarcom();
-	    garcom.setTipo("GARCOM");
+	    Usuario garcom_temp = contaDto.getGarcom();
 	    Conta conta = contaDto.getConta();
-	    conta.setStatus(true);
 	    Cliente cliente_ = contaDto.getCliente();
-
+	    
+	    //validar código
+	    if (conta.getNum() == null || conta.getNum() < 0 || conta.getNum() > 9999) 
+			throw new IllegalArgumentException("O número deve ser entre 0 e 9999");
+	    
+	    //ajeitar cpf e celular
+	    cliente_.setCpf(clienteService.limparCpf(cliente_.getCpf()));
+	    cliente_.setCelular(clienteService.limparCel(cliente_.getCelular()));
+	    
+	    if (!clienteService.validarCpf(cliente_.getCpf())) {
+	    	throw new IllegalArgumentException("O formato do CPF está errado.");
+	    }
+	    
+	    if (!clienteService.validarCel(cliente_.getCelular())) {
+	    	throw new IllegalArgumentException("O formato do celular está errado.");
+	    }
+	    
 	    // Verifica senha do garçom
-	    Usuario garcom2 = usuarioService.findByCod(garcom.getCod())
+	    Usuario garcom = usuarioService.findByCod(garcom_temp.getCod())
 	            .orElseThrow(() -> new NoSuchElementException("Garçom não encontrado."));
 	    
-	    if (!garcom2.checkUsuario(garcom)) {
-	        throw new IllegalArgumentException("A senha do usuário está incorreta.");
-	    }
+	    usuarioService.checarUsuario(garcom, garcom_temp.getSenha(), "GARCOM");
 
 	    // Verifica se já existe conta com esse número
 	    if (contaService.findById(conta.getNum()).isPresent()) {
@@ -124,7 +121,7 @@ public class ContaController{
 	        }
 	    }
 
-	    conta.setQuemAbriu(garcom2);
+	    conta.setQuemAbriu(garcom);
 	    conta.setCliente(cliente_);
 
 	    clienteService.criar(cliente_);
@@ -133,20 +130,30 @@ public class ContaController{
 
 	@PutMapping
 	public ResponseEntity<Conta> editar(@RequestBody ContaDto contaDto) {
-	    Usuario garcom = contaDto.getGarcom();
-	    garcom.setTipo("GARCOM");
+	    Usuario garcom_temp = contaDto.getGarcom();
 	    Conta conta = contaDto.getConta();
-	    conta.setStatus(true);
 	    Cliente cliente = contaDto.getCliente();
 	    Integer num_antigo = contaDto.getNum_antigo();
-
-	    // Verifica senha do garçom
-	    Usuario garcom2 = usuarioService.findByCod(garcom.getCod())
+	    
+	    if (conta.getNum() == null || conta.getNum() < 0 || conta.getNum() > 9999) 
+			throw new IllegalArgumentException("O número deve ser entre 0 e 9999");
+	    
+	    cliente.setCpf(clienteService.limparCpf(cliente.getCpf()));
+	    cliente.setCelular(clienteService.limparCel(cliente.getCelular()));
+	    
+	    if (!clienteService.validarCpf(cliente.getCpf())) {
+	    	throw new IllegalArgumentException("O formato do CPF está errado.");
+	    }
+	    
+	    if (!clienteService.validarCel(cliente.getCelular())) {
+	    	throw new IllegalArgumentException("O formato do celular está errado.");
+	    }
+	    
+	    //Verifica senha do garçom
+	    Usuario garcom = usuarioService.findByCod(garcom_temp.getCod())
 	            .orElseThrow(() -> new NoSuchElementException("Garçom não encontrado."));
 	    
-	    if (!garcom2.checkUsuario(garcom)) {
-	        throw new IllegalArgumentException("O usuário ou senha estão incorreta.");
-	    }
+	    usuarioService.checarUsuario(garcom, garcom_temp.getSenha(), "GARCOM");
 
 	    // Verifica se a conta antiga existe
 	    if (contaService.findById(num_antigo).isEmpty()) {
@@ -162,34 +169,12 @@ public class ContaController{
 	    if (!num_antigo.equals(conta.getNum())) {
 	        contaService.alterarNumero(num_antigo, conta.getNum());
 	    }
-
+	    
+	    conta.setQuemAbriu(garcom);
 	    conta.setCliente(cliente);
 	    clienteService.editar(cliente);
 
 	    return ResponseEntity.ok(contaService.editar(conta));
-	}
-
-	@PostMapping("/{num}/fechar")
-	public ResponseEntity<Conta> fechar(@PathVariable Integer num) {
-	    Conta conta = contaService.findById(num)
-	            .orElseThrow(() -> new NoSuchElementException("Conta não encontrada."));
-
-	    //checa se tem itens em preparação
-	    for (ItemDaConta i : conta.getItens()) {
-	        if (!i.getStatus().equalsIgnoreCase("ENTREGUE")) {
-	        	throw new IllegalStateException("A conta ainda possui itens em preparação");
-	        }
-	    }
-	    
-	    //falta checar se o pagamento bate
-	    //usa o resumo fechamento e calcula a difrença dos preços
-	    
-	    conta.setStatus(false);
-	    for (ItemDaConta i : conta.getItens()) {
-	        i.setAtivo(false);
-	        itemDaContaService.editar(i);
-	    }
-	    return ResponseEntity.status(201).body(contaService.editar(conta));
 	}
 
 	@DeleteMapping("/{num}")
@@ -205,7 +190,7 @@ public class ContaController{
 	    // Verifica se ainda tem itens ativos
 	    for (ItemDaConta i : conta.getItens()) {
 	        if (!(i.getDescricao().equalsIgnoreCase("Entrada") || i.getDescricao().equalsIgnoreCase("Gorjeta"))) {
-	            if (i.getAtivo()) {
+	            if (!"ENTREGUE".equalsIgnoreCase(i.getStatus())) {
 	                throw new IllegalStateException("Não é possível excluir a conta enquanto houver itens ativos.");
 	            }
 	        }

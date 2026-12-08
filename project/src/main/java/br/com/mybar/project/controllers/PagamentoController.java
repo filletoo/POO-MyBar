@@ -1,6 +1,5 @@
 package br.com.mybar.project.controllers;
 
-import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,7 +59,7 @@ public class PagamentoController {
 		calcularGorjeta(num);
 		
 		//recupera a conta de novo para atualizar
-		conta = contaService.findById(num).orElseThrow(); 
+		conta = contaService.findById(num).get(); 
 		
 		Float valor_total = 0f, total_pagamentos = 0f;
 		for (ItemDaConta i : conta.getItens()) {
@@ -87,7 +86,7 @@ public class PagamentoController {
 		if (configs == null || configs.isEmpty()) {
 			throw new IllegalStateException("A configuração não pôde ser encontrada");
 		}
-		Configuracao config = configs.getLast();
+		Configuracao config = configs.getFirst();
 
 		float entrada_valor;
 		if ("MASCULINO".equalsIgnoreCase(cliente.getSexo())) {
@@ -102,7 +101,6 @@ public class PagamentoController {
 			entrada = new ItemDaConta();
 			entrada.setDescricao("Entrada");
 			entrada.setQuant(1);
-			entrada.setAtivo(true);
 			entrada.setConta(conta);
 		} else {
 			entrada = entradas.getFirst();
@@ -118,12 +116,12 @@ public class PagamentoController {
 
 		Float gorjeta_valor = 0f;
 		ItemDaConta gorjeta;
+		
 		List<ItemDaConta> gorjetas = itemDaContaService.findByDescricaoAndConta("Gorjeta", conta_num);
 		if (gorjetas.isEmpty()) {
 			gorjeta = new ItemDaConta();
 			gorjeta.setDescricao("Gorjeta");
 			gorjeta.setQuant(1);
-			gorjeta.setAtivo(true);
 			gorjeta.setConta(conta);
 		} else {
 			gorjeta = gorjetas.getFirst();
@@ -144,24 +142,21 @@ public class PagamentoController {
 		Conta conta = contaService.findById(num)
 				.orElseThrow(() -> new NoSuchElementException("Conta não encontrada."));
 
-		Usuario garcom = formaPagamentoDto.getGarcom();
-		garcom.setTipo("GARCOM");
+		Usuario garcom_temp = formaPagamentoDto.getGarcom();
 		Float valor = formaPagamentoDto.getValor();
 		String forma = formaPagamentoDto.getForma();
 
 		// Verifica senha do garçom
-		Usuario garcom2 = usuarioService.findByCod(garcom.getCod())
-				.orElseThrow(() -> new NoSuchElementException("Garçom não encontrado."));
-		if (!garcom2.checkUsuario(garcom)) {
-			throw new IllegalArgumentException("A senha do usuário está incorreta.");
-		}
+	    Usuario garcom = usuarioService.findByCod(garcom_temp.getCod())
+	            .orElseThrow(() -> new NoSuchElementException("Garçom não encontrado."));
+	    
+	    usuarioService.checarUsuario(garcom, garcom_temp.getSenha(), "GARCOM");
 
 		FormaPagamento novo_pagamento = new FormaPagamento();
-		novo_pagamento.setAtivo(true);
 		novo_pagamento.setValor(valor);
 		novo_pagamento.setForma(forma);
 		novo_pagamento.setConta(conta);
-		novo_pagamento.setQuemLancou(garcom2);
+		novo_pagamento.setQuemLancou(garcom);
 
 		return ResponseEntity.status(201).body(formaPagamentoService.criar(novo_pagamento));
 	}
@@ -169,21 +164,53 @@ public class PagamentoController {
 	@PutMapping("/{id}")
 	public ResponseEntity<FormaPagamento> editar(@PathVariable Integer id, @RequestBody FormaPagamento formaPagamento) {
 		// Checa se o pagamento existe
+		contaService.findById(formaPagamento.getConta().getNum())
+				.orElseThrow(() -> new NoSuchElementException("Conta não encontrada."));
+		
 		if (formaPagamentoService.findById(id).isEmpty()) {
 			throw new NoSuchElementException("Pagamento não encontrado.");
 		}
+		
 		formaPagamento.setId(id);
 
 		// Checa se a conta existe
 		if (formaPagamento.getConta() == null || formaPagamento.getConta().getNum() == null) {
 			throw new IllegalArgumentException("Conta do pagamento não informada.");
 		}
-		contaService.findById(formaPagamento.getConta().getNum())
-				.orElseThrow(() -> new NoSuchElementException("Conta não encontrada."));
+		
 
 		return ResponseEntity.ok(formaPagamentoService.editar(formaPagamento));
 	}
+	
+	@SuppressWarnings("unchecked")
+	@PostMapping("contas/{num}/fechar")
+	public ResponseEntity<Conta> fechar(@PathVariable Integer num) {
+	    Conta conta = contaService.findById(num)
+	            .orElseThrow(() -> new NoSuchElementException("Conta não encontrada."));
 
+	    //checa se tem itens em preparação
+	    for (ItemDaConta i : conta.getItens()) {
+	    	if (i.getStatus() != null) {
+		        if (!i.getStatus().equalsIgnoreCase("ENTREGUE")) {
+		        	throw new IllegalStateException("A conta ainda possui itens em preparação");
+		        }
+	    	}
+	    }
+	    
+	    //olhar se o pagamento bate
+	    Map<String, Object> resumo = (Map<String, Object>) resumoFechamento(num).getBody();
+	    
+	    if (Float.compare((Float) resumo.get("valorTotal"), (Float) resumo.get("totalPagamentos")) != 0)
+	    	throw new IllegalStateException("A conta não pode ser fechada se o pagamento não bater");
+	    
+	    conta.setStatus(false);
+	    for (ItemDaConta i : conta.getItens()) {
+	        i.setAtivo(false);
+	        itemDaContaService.editar(i);
+	    }
+	    return ResponseEntity.status(201).body(contaService.editar(conta));
+	}
+	
 	@DeleteMapping("/contas/{num}/pagamentos/{id}")
 	public ResponseEntity<?> excluir(@PathVariable Integer num, @PathVariable Integer id, @RequestBody Usuario usuario) {
 		Usuario admin = usuarioService.findByCod(usuario.getCod()).orElseThrow(() -> new NoSuchElementException("Usuario não encontrado"));

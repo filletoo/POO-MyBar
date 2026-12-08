@@ -2,15 +2,11 @@ package br.com.mybar.project.models;
 
 import java.util.List;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonManagedReference;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
@@ -29,7 +25,6 @@ public class Cliente {
 	@Column(name = "nome", columnDefinition = "TEXT", nullable = false)
 	private String nome;
 	
-	//@NotBlank(message = "A senha é obrigatória")
 	@Column(name = "celular", length = 20, nullable = false)
 	private String celular;
 	
@@ -37,8 +32,6 @@ public class Cliente {
 	private String sexo;
 	
 	@OneToMany(mappedBy = "cliente", cascade = CascadeType.ALL)
-	
-	//@JsonManagedReference("conta-cliente")
 	@JsonIgnore
     private List<Conta> contas;
 }

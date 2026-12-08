@@ -1,5 +1,7 @@
 package br.com.mybar.project.controllers;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.NoSuchElementException;
 
@@ -24,7 +26,6 @@ import br.com.mybar.project.models.Usuario;
 import br.com.mybar.project.services.ContaService;
 import br.com.mybar.project.services.ItemDaContaService;
 import br.com.mybar.project.services.ItemDeCardapioService;
-import br.com.mybar.project.services.TipoDeItemService;
 import br.com.mybar.project.services.UsuarioService;
 
 @RestController
@@ -51,44 +52,44 @@ public class ItemDaContaController {
 			@RequestParam(required = false) String cliente_nome,
 			@RequestParam(required = false) String status,
 			@RequestParam(required = false) Boolean cozinha) {
-		return ResponseEntity.ok(itemDaContaService.buscar(num, cliente_nome, status, cozinha));
+		
+			if (cliente_nome != null) cliente_nome = (cliente_nome.isBlank() ? null: cliente_nome.trim());
+			if (status != null) status = (status.isBlank() ? null: status.trim());
+			
+			return ResponseEntity.ok(itemDaContaService.buscar(num, cliente_nome, status, cozinha));
 	}
 
-	// Falta calcular a gorjeta
 	@PostMapping
 	public ResponseEntity<ItemDaConta> criar(@PathVariable Integer num, @RequestBody ItemDaContaDto item_) {
 		Conta conta = contaService.findById(num)
 				.orElseThrow(() -> new NoSuchElementException("Conta não encontrada."));
 
 		Integer cod_cardapio = item_.getCodigoItem();
-		Usuario garcom = item_.getGarcom();
+		Usuario garcom_temp = item_.getGarcom();
 		Integer quant = item_.getQuant();
-
+	
 		// Verifica item do cardápio
 		ItemDeCardapio tipo = cardapioService.findById(cod_cardapio)
 				.orElseThrow(() -> new NoSuchElementException("Item de cardápio não encontrado."));
 
-		// Verifica o garçom
-		Usuario garcom2 = usuarioService.findByCod(garcom.getCod())
-				.orElseThrow(() -> new NoSuchElementException("Garçom não encontrado."));
-
-		if (!"GARCOM".equalsIgnoreCase(garcom2.getTipo())) {
-			throw new IllegalArgumentException("O usuário informado não possui perfil de GARCOM.");
-		}
-
-		if (!garcom.checkSenha(garcom2.getSenha())) {
-			throw new IllegalArgumentException("A senha do garçom está incorreta.");
-		}
+		//Verifica senha do garçom
+	    Usuario garcom = usuarioService.findByCod(garcom_temp.getCod())
+	            .orElseThrow(() -> new NoSuchElementException("Garçom não encontrado."));
+	    
+	    usuarioService.checarUsuario(garcom, garcom_temp.getSenha(), "GARCOM");
 
 		ItemDaConta item = new ItemDaConta();
 		item.setDescricao(tipo.getDescricao());
 		item.setConta(conta);
 		item.setQuant(quant);
+		
 		item.setStatus("SOLICITADO");
-		item.setAtivo(true);
-		item.setValor(tipo.getValor());
+		item.setData_solicitacao(LocalDate.now());
+		item.setHora_solicitacao(LocalTime.now());
+		
 		item.setItemDeCardapio(tipo);
-		item.setGarcomLancou(garcom2);
+		item.setValor(tipo.getValor());
+		item.setGarcomLancou(garcom);
 
 		return ResponseEntity.status(201).body(itemDaContaService.criar(item));
 	}

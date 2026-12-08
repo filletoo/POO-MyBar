@@ -40,7 +40,7 @@ public class TipoDeItemController {
 
 	@GetMapping
 	public List<TipoDeItem> busca(@RequestParam(required = false) String descricao) {
-		if (descricao != null && descricao.isBlank()) descricao = null;
+		if (descricao != null) descricao = (descricao.isBlank() ? null: descricao.trim());
 		return tipoDeItemService.buscar(descricao);
 	}
 
@@ -51,7 +51,10 @@ public class TipoDeItemController {
 			return ResponseEntity.status(HttpStatus.BAD_REQUEST)
 					.body(new ErroResponse(400, "Não é permitido criar tipo de item com nome 'Gorjeta' ou 'Entrada'.", LocalDateTime.now()));
 		}
-
+		
+		if (item.getCod() == null || item.getCod() < 0 || item.getCod() > 9999) 
+			throw new IllegalArgumentException("O código deve ser um número entre 0 e 9999");
+		
 		if (item.getCod() != null && tipoDeItemService.findById(item.getCod()).isPresent()) {
 			return ResponseEntity.status(HttpStatus.CONFLICT)
 					.body(new ErroResponse(409, "Já existe um tipo de item com o código " + item.getCod() + ".", LocalDateTime.now()));
@@ -66,7 +69,10 @@ public class TipoDeItemController {
 			return ResponseEntity.status(HttpStatus.NOT_FOUND)
 					.body(new ErroResponse(404, "Tipo de item não encontrado para edição.", LocalDateTime.now()));
 		}
-
+		
+		if (item.getCod() == null || item.getCod() < 0 || item.getCod() > 9999) 
+			throw new IllegalArgumentException("O código deve ser um número entre 0 e 9999");
+		
 		return ResponseEntity.ok(tipoDeItemService.editar(item));
 	}
 
@@ -74,14 +80,20 @@ public class TipoDeItemController {
 	public ResponseEntity<?> excluir(@PathVariable Integer id) {
 		TipoDeItem item = tipoDeItemService.findById(id)
 				.orElseThrow(() -> new NoSuchElementException("Tipo de item não encontrado."));
-
+		
+		if (!item.getItensDeCardapio().isEmpty()) {
+			item.setAtivo(false);
+			tipoDeItemService.editar(item);
+			return ResponseEntity.status(HttpStatus.CONFLICT)
+					.body(new ErroResponse(409, "Há itens de cardapio associados a este tipo de item e ele foi apenas desativado.", LocalDateTime.now()));
+		}
 		// Verifica se há itens de cardápio vinculados a contas
 		for (ItemDeCardapio p : item.getItensDeCardapio()) {
 			if (!p.getItensDaConta().isEmpty()) {
 				item.setAtivo(false);
 				tipoDeItemService.editar(item);
 				return ResponseEntity.status(HttpStatus.CONFLICT)
-						.body(new ErroResponse(409, "Há itens de contasa associado a este tipo de item e ele foi apenas desativado.", LocalDateTime.now()));
+						.body(new ErroResponse(409, "Há itens de contas associados a este tipo de item e ele foi apenas desativado.", LocalDateTime.now()));
 			}
 		}
 

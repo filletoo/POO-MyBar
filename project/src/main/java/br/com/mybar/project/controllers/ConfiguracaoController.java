@@ -8,16 +8,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.mybar.project.models.Cliente;
 import br.com.mybar.project.models.Configuracao;
-import br.com.mybar.project.services.ClienteService;
 import br.com.mybar.project.services.ConfiguracaoService;
 
 @RestController
@@ -35,7 +32,15 @@ public class ConfiguracaoController{
 	public ResponseEntity<Configuracao> get() {
 		List<Configuracao> temp = configService.getAll();
 		if (temp.size() != 0) return ResponseEntity.status(200).body(temp.getFirst());
-		else return null;
+		else {
+			Configuracao config = new Configuracao();
+			config.setValor_ingresso_masc(0f);
+			config.setValor_ingresso_fem(0f);
+			config.setModo_operacao("GESTAO");
+			configService.criar(config);
+			
+			return ResponseEntity.status(200).body(config);
+		}
 	}
 	
 	@PostMapping("/ingressos")

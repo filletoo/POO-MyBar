@@ -4,12 +4,8 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
-import br.com.mybar.project.models.Usuario;
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
@@ -57,23 +53,23 @@ public class Usuario {
 		
 	}
 	
-	@OneToMany(mappedBy = "garcomLancou", cascade = CascadeType.ALL)
+	@OneToMany(mappedBy = "garcomLancou")
 	@JsonIgnore
     private List<ItemDaConta> garcomItensLancados;
 	
-	@OneToMany(mappedBy = "quemLancou", cascade = CascadeType.ALL)
+	@OneToMany(mappedBy = "quemLancou")
 	@JsonIgnore
     private List<FormaPagamento> garcomPagamentosLancados;
 	
-	@OneToMany(mappedBy = "garcomEntregou", cascade = CascadeType.ALL)
+	@OneToMany(mappedBy = "garcomEntregou")
 	@JsonIgnore
     private List<ItemDaConta> garcomItensEntregues;
 	
-	@OneToMany(mappedBy = "atendenteEntregou", cascade = CascadeType.ALL)
+	@OneToMany(mappedBy = "atendenteEntregou")
 	@JsonIgnore
     private List<ItemDaConta> atendenteItensEntregues;
 	
-	@OneToMany(mappedBy = "quemAbriu", cascade = CascadeType.ALL)
+	@OneToMany(mappedBy = "quemAbriu")
 	@JsonIgnore
     private List<Conta> contasAbertas;
 }

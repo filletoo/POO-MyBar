@@ -44,7 +44,10 @@ public class UsuarioController {
 	public List<Usuario> buscar(
 			@RequestParam(required = false) String nome,
 			@RequestParam(required = false) Integer cod) {
-		return usuarioService.buscar(cod, nome);
+		if (nome != null) nome = (nome.isBlank() ? null: nome.trim());
+		List<Usuario> busca = usuarioService.buscar(cod, nome);
+		for (Usuario c: busca) System.out.println("Usuario: " + c.getCod() + " Senha: " + c.getSenha() + " Tipo: " + c.getTipo());
+		return busca;
 	}
 
 	@PostMapping
@@ -53,6 +56,9 @@ public class UsuarioController {
 			return ResponseEntity.status(HttpStatus.CONFLICT)
 					.body(new ErroResponse(409, "Já existe um usuário com o código " + usuario.getCod() + ".", LocalDateTime.now()));
 		}
+		
+		if (usuario.getCod() < 0 || usuario.getCod() > 9999) 
+			throw new IllegalArgumentException("O código deve ser um número entre 0 e 9999");
 		
 		if(usuarioService.validarSenha(usuario.getSenha(), usuario.getTipo())) {
 			return ResponseEntity.status(201).body(usuarioService.criar(usuario));
@@ -81,6 +87,9 @@ public class UsuarioController {
 					.body(new ErroResponse(404, "Usuário não encontrado.", LocalDateTime.now()));
 		}
 		
+		if (usuario.getCod() < 0 || usuario.getCod() > 9999) 
+			throw new IllegalArgumentException("O código deve ser um número entre 0 e 9999");
+		System.out.println("Tipo: " + usuario.getTipo() + ", Senha: " + usuario.getSenha());
 		//checa o tipo de senha
 		if(usuarioService.validarSenha(usuario.getSenha(), usuario.getTipo())) {
 			return ResponseEntity.ok(usuarioService.editar(usuario));
@@ -97,11 +106,13 @@ public class UsuarioController {
 	public ResponseEntity<?> excluir(@PathVariable Integer cod) {
 		Usuario usuario = usuarioService.findByCod(cod)
 				.orElseThrow(() -> new NoSuchElementException("Usuário não encontrado."));
-
+		
+		//verifica se tem itens associados
 		if (!usuario.getGarcomItensEntregues().isEmpty()
 				|| !usuario.getContasAbertas().isEmpty()
 				|| !usuario.getGarcomItensLancados().isEmpty()
-				|| !usuario.getGarcomPagamentosLancados().isEmpty()) {
+				|| !usuario.getGarcomPagamentosLancados().isEmpty()
+				|| !usuario.getAtendenteItensEntregues().isEmpty()) {
 			return ResponseEntity.status(HttpStatus.CONFLICT)
 					.body(new ErroResponse(409, "Não é possível excluir um usuário que possui itens vinculados a ele.", LocalDateTime.now()));
 		}

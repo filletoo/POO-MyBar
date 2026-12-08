@@ -5,7 +5,6 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
-import br.com.mybar.project.models.Conta;
 import br.com.mybar.project.models.ItemDeCardapio;
 import br.com.mybar.project.repositorys.DAOItemDeCardapio;
 

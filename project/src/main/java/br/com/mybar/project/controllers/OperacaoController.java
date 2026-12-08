@@ -1,5 +1,7 @@
 package br.com.mybar.project.controllers;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -34,6 +36,7 @@ public class OperacaoController {
 	public ResponseEntity<List<ItemDaConta>> buscarCozinhas(
 			@RequestParam(required = false) Integer conta,
 			@RequestParam(required = false) String status) {
+		if (status != null) status = (status.isBlank() ? null: status.trim());
 		return ResponseEntity.ok(itemDaContaService.buscar(conta, null, status, true));
 	}
 
@@ -42,6 +45,10 @@ public class OperacaoController {
 			@RequestParam(required = false) Integer conta,
 			@RequestParam(required = false) String cliente,
 			@RequestParam(required = false) String status) {
+		
+		if (cliente != null) cliente = (cliente.isBlank() ? null: cliente.trim());
+		if (status != null) status = (status.isBlank() ? null: status.trim());
+		
 		return ResponseEntity.ok(itemDaContaService.buscar(conta, cliente, status, false));
 	}
 
@@ -57,8 +64,8 @@ public class OperacaoController {
 		}
 
 		// Salvar as datas e horas
-		item.setData_receb_cozinha(item.getData_receb_cozinha());
-		item.setHora_receb_cozinha(item.getHora_receb_cozinha());
+		item.setData_receb_cozinha(LocalDate.now());
+		item.setHora_receb_cozinha(LocalTime.now());
 		item.setStatus("RECEBIDO");
 
 		return ResponseEntity.ok(itemDaContaService.editar(item));
@@ -76,8 +83,8 @@ public class OperacaoController {
 		}
 
 		// Salvar as datas e horas
-		item.setData_entrega_bar(item.getData_entrega_bar());
-		item.setHora_entrega_bar(item.getHora_entrega_bar());
+		item.setData_entrega_cozinha(LocalDate.now());
+		item.setHora_entrega_cozinha(LocalTime.now());
 		item.setStatus("ENTREGUE");
 
 		return ResponseEntity.ok(itemDaContaService.editar(item));
@@ -95,8 +102,8 @@ public class OperacaoController {
 		}
 
 		// Salvar as datas e horas
-		item.setData_receb_bar(item.getData_receb_bar());
-		item.setHora_receb_bar(item.getHora_receb_bar());
+		item.setData_receb_bar(LocalDate.now());
+		item.setHora_receb_bar(LocalTime.now());
 		item.setStatus("EM_PREPARACAO");
 
 		return ResponseEntity.ok(itemDaContaService.editar(item));
@@ -110,12 +117,12 @@ public class OperacaoController {
 
 		if (!"EM_PREPARACAO".equalsIgnoreCase(item.getStatus())) {
 			throw new IllegalStateException(
-					"Apenas pedidos com status RECEBIDO podem ser entregues no balcão (status atual: "
+					"Apenas pedidos com status EM_PREPARACAO podem ser entregues no balcão (status atual: "
 							+ item.getStatus() + ").");
 		}
 
 		if (body.get("codigoGarcom") == null || body.get("codigoAtendente") == null || body.get("senhaAtendente") == null) {
-			throw new IllegalArgumentException("Informe codigoGarcom, codigoAtendente e senhaAtendente.");
+			throw new IllegalArgumentException("Codigo do garcom ou o codigo ou a senha da atendente não foram informados.");
 		}
 
 		Integer codGarcom = Integer.parseInt(body.get("codigoGarcom").toString());
@@ -126,20 +133,15 @@ public class OperacaoController {
 				.orElseThrow(() -> new NoSuchElementException("Garçom não encontrado."));
 		Usuario atendente = usuarioService.findByCod(codAtendente)
 				.orElseThrow(() -> new NoSuchElementException("Atendente não encontrado."));
-
-		if (!"GARCOM".equalsIgnoreCase(garcom.getTipo())) {
-			throw new IllegalArgumentException("O usuário informado não possui perfil de GARCOM.");
-		}
-		if (!"ATENDENTE_BALCAO".equalsIgnoreCase(atendente.getTipo())) {
-			throw new IllegalArgumentException("O usuário informado não possui perfil de ATENDENTE_BALCAO.");
-		}
-		if (!atendente.checkSenha(senhaAtendente)) {
-			throw new IllegalArgumentException("A senha do atendente está incorreta.");
-		}
+		
+		//verificar usuarios e senhas
+		usuarioService.checarUsuario(garcom, null, "GARCOM");
+	    
+	    usuarioService.checarUsuario(atendente, senhaAtendente, "ATENDENTE_BALCAO");
 
 		// Salvar as datas e horas
-		item.setData_entrega_bar(item.getData_entrega_bar());
-		item.setHora_entrega_bar(item.getHora_entrega_bar());
+		item.setData_entrega_bar(LocalDate.now());
+		item.setHora_entrega_bar(LocalTime.now());
 
 		item.setStatus("ENTREGUE");
 		item.setGarcomEntregou(garcom);
