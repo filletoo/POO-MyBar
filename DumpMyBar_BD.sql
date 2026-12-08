@@ -34,15 +34,6 @@ CREATE TABLE `cliente` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Dumping data for table `cliente`
---
-
-LOCK TABLES `cliente` WRITE;
-/*!40000 ALTER TABLE `cliente` DISABLE KEYS */;
-/*!40000 ALTER TABLE `cliente` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `configuracao`
 --
 
@@ -59,18 +50,8 @@ CREATE TABLE `configuracao` (
   `data_fechar` date DEFAULT NULL,
   `hora_fechar` time DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `configuracao`
---
-
-LOCK TABLES `configuracao` WRITE;
-/*!40000 ALTER TABLE `configuracao` DISABLE KEYS */;
-INSERT INTO `configuracao` VALUES (2,30,70,'ATENDIMENTO','2026-12-06','16:12:59','2026-12-06','16:12:50');
-/*!40000 ALTER TABLE `configuracao` ENABLE KEYS */;
-UNLOCK TABLES;
 
 --
 -- Table structure for table `conta`
@@ -95,15 +76,6 @@ CREATE TABLE `conta` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Dumping data for table `conta`
---
-
-LOCK TABLES `conta` WRITE;
-/*!40000 ALTER TABLE `conta` DISABLE KEYS */;
-/*!40000 ALTER TABLE `conta` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `forma_pagamento`
 --
 
@@ -122,17 +94,8 @@ CREATE TABLE `forma_pagamento` (
   KEY `quemLancou_idx` (`quem_lancou`),
   CONSTRAINT `conta_num` FOREIGN KEY (`conta_num`) REFERENCES `conta` (`num`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `quem_lancou` FOREIGN KEY (`quem_lancou`) REFERENCES `usuario` (`cod`) ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `forma_pagamento`
---
-
-LOCK TABLES `forma_pagamento` WRITE;
-/*!40000 ALTER TABLE `forma_pagamento` DISABLE KEYS */;
-/*!40000 ALTER TABLE `forma_pagamento` ENABLE KEYS */;
-UNLOCK TABLES;
 
 --
 -- Table structure for table `item_da_conta`
@@ -162,26 +125,20 @@ CREATE TABLE `item_da_conta` (
   `garcom_cod` int DEFAULT NULL,
   `valor` float NOT NULL,
   `quem_lancou_cod` int DEFAULT NULL,
+  `atendente_cod` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `conta_num_idx` (`conta_num`),
   KEY `item_de_cardapio_cod_idx` (`item_de_cardapio_cod`),
   KEY `garcom_cod_idx` (`garcom_cod`),
   KEY `quemLancou_idx_` (`quem_lancou_cod`),
+  KEY `atendente_cod_idx` (`atendente_cod`),
+  CONSTRAINT `atendente_cod` FOREIGN KEY (`atendente_cod`) REFERENCES `usuario` (`cod`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `conta_num_` FOREIGN KEY (`conta_num`) REFERENCES `conta` (`num`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `garcom_cod` FOREIGN KEY (`garcom_cod`) REFERENCES `usuario` (`cod`) ON UPDATE CASCADE,
   CONSTRAINT `item_de_cardapio_cod` FOREIGN KEY (`item_de_cardapio_cod`) REFERENCES `item_de_cardapio` (`cod`) ON UPDATE CASCADE,
   CONSTRAINT `quem_lancou_cod` FOREIGN KEY (`quem_lancou_cod`) REFERENCES `usuario` (`cod`) ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=39 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=50 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `item_da_conta`
---
-
-LOCK TABLES `item_da_conta` WRITE;
-/*!40000 ALTER TABLE `item_da_conta` DISABLE KEYS */;
-/*!40000 ALTER TABLE `item_da_conta` ENABLE KEYS */;
-UNLOCK TABLES;
 
 --
 -- Table structure for table `item_de_cardapio`
@@ -198,18 +155,9 @@ CREATE TABLE `item_de_cardapio` (
   `ativo` tinyint NOT NULL DEFAULT '1',
   PRIMARY KEY (`cod`),
   KEY `tipo_de_item_cod_idx` (`tipo_de_item_cod`),
-  CONSTRAINT `tipo_de_item_cod` FOREIGN KEY (`tipo_de_item_cod`) REFERENCES `tipo_de_item` (`cod`) ON UPDATE CASCADE
+  CONSTRAINT `tipo_de_item_cod` FOREIGN KEY (`tipo_de_item_cod`) REFERENCES `tipo_de_item` (`cod`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `item_de_cardapio`
---
-
-LOCK TABLES `item_de_cardapio` WRITE;
-/*!40000 ALTER TABLE `item_de_cardapio` DISABLE KEYS */;
-/*!40000 ALTER TABLE `item_de_cardapio` ENABLE KEYS */;
-UNLOCK TABLES;
 
 --
 -- Table structure for table `tipo_de_item`
@@ -229,15 +177,6 @@ CREATE TABLE `tipo_de_item` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Dumping data for table `tipo_de_item`
---
-
-LOCK TABLES `tipo_de_item` WRITE;
-/*!40000 ALTER TABLE `tipo_de_item` DISABLE KEYS */;
-/*!40000 ALTER TABLE `tipo_de_item` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `usuario`
 --
 
@@ -253,15 +192,6 @@ CREATE TABLE `usuario` (
   PRIMARY KEY (`cod`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `usuario`
---
-
-LOCK TABLES `usuario` WRITE;
-/*!40000 ALTER TABLE `usuario` DISABLE KEYS */;
-/*!40000 ALTER TABLE `usuario` ENABLE KEYS */;
-UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -272,4 +202,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-07 15:47:05
+-- Dump completed on 2026-12-08 15:59:36
