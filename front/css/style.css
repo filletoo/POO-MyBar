@@ -12,3 +12,18 @@
     margin-right: 4px;
     margin-bottom: 2px;
 }
+
+#alertContainer {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    width: calc(100% - 40px);
+    max-width: 420px;
+    pointer-events: none;
+}
+
+#alertContainer .alert {
+    pointer-events: auto;
+    margin-bottom: 10px;
+}
