@@ -51,7 +51,7 @@ public class PagamentoController {
 
 	@GetMapping("/contas/{num}/fechamento")
 	public ResponseEntity<?> resumoFechamento(@PathVariable Integer num) {
-		Conta conta = contaService.findById(num)
+		contaService.findById(num)
 				.orElseThrow(() -> new NoSuchElementException("Conta não encontrada."));
 		
 		Map<String, Object> resumo = new LinkedHashMap<>();
@@ -60,7 +60,7 @@ public class PagamentoController {
 		calcularGorjeta(num);
 		
 		//recupera a conta de novo para atualizar
-		conta = contaService.findById(num).get(); 
+		Conta conta = contaService.findById(num).get(); 
 		
 		Float valor_total = 0f, total_pagamentos = 0f;
 		for (ItemDaConta i : conta.getItens()) {
@@ -130,7 +130,7 @@ public class PagamentoController {
 
 		for (ItemDaConta i : conta.getItens()) {
 			if (!(i.getDescricao().equalsIgnoreCase("Entrada") || i.getDescricao().equalsIgnoreCase("Gorjeta"))) {
-				gorjeta_valor += (i.getValor() * i.getQuant()) * (i.getItemDeCardapio().getTipoItem().getGorjeta() / 100);
+				gorjeta_valor += (i.getValor() * i.getQuant()) * (i.getItemDeCardapio().getTipoItem().getGorjeta() / 100f);
 			}
 		}
 
