@@ -14,7 +14,7 @@ async function apiRequest(endpoint, method = "GET", body = null) {
 
     try {
         const response = await fetch(`${API_BASE_URL}${endpoint}`, options);
-        
+
         // Tenta ler o corpo como texto primeiro para evitar erro em respostas vazias (204 No Content)
         const text = await response.text();
         const data = text ? JSON.parse(text) : null;
