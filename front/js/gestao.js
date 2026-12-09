@@ -190,7 +190,7 @@ function abrirModalUsuario(modo, id = null) {
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Nome*</label>
-                                <input type="text" maxlength="255" class="form-control" id="usuarioNome" value="${usuario.nome || ""}" ${somenteLeitura} pattern=".*\\S.*" required>
+                                <input type="text" maxlength="255" class="form-control" id="usuarioNome" value="${usuario.nome || ""}" ${somenteLeitura} required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Tipo*</label>
@@ -207,7 +207,7 @@ function abrirModalUsuario(modo, id = null) {
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Senha* (evitar sequências fáceis como 1234 ou 0000)</label>
-                                <input type="password" class="form-control" id="usuarioSenha" value="${usuario.senha || ""}" ${somenteLeitura} pattern=".*\\S.*" required>
+                                <input type="password" class="form-control" id="usuarioSenha" value="${usuario.senha || ""}" ${somenteLeitura} required>
                             </div>
                         </div>
                         <div class="modal-footer">
@@ -229,10 +229,10 @@ function abrirModalUsuario(modo, id = null) {
             const userId = document.getElementById("usuarioId").value;
             const payload = {
                 cod: parseInt(document.getElementById("usuarioCodigo").value),
-                nome: document.getElementById("usuarioNome").value.trim(),
-                tipo: document.getElementById("usuarioTipo").value.trim(),
-                email: document.getElementById("usuarioEmail").value.trim(),
-                senha: document.getElementById("usuarioSenha").value.trim()
+                nome: document.getElementById("usuarioNome").value,
+                tipo: document.getElementById("usuarioTipo").value,
+                email: document.getElementById("usuarioEmail").value,
+                senha: document.getElementById("usuarioSenha").value
             };
 
             if (userId) {
@@ -300,7 +300,7 @@ async function renderTelaTipos() {
 
 async function carregarListaTipos() {
     const desc = document.getElementById("buscaTipoDescricao")?.value || "";
-    cacheTiposItem = (await api.get(`/tipos-item?descricao=${encodeURIComponent(desc)}`)).filter(i => i.ativo) || [];
+    cacheTiposItem = await api.get(`/tipos-item?descricao=${encodeURIComponent(desc)}`) || [];
 
     // Ordenados pela descrição em ordem crescente (UC3)
     cacheTiposItem.sort((a, b) => (a.descricao || "").localeCompare(b.descricao || "", "pt-BR"));
@@ -350,7 +350,7 @@ function abrirModalTipo(modo, id = null) {
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Descrição*</label>
-                                <input type="text" maxlength="255" class="form-control" id="tipoDescricao" value="${tipo.descricao || ""}" ${somenteLeitura} pattern=".*\\S.*" required>
+                                <input type="text" maxlength="255" class="form-control" id="tipoDescricao" value="${tipo.descricao || ""}" ${somenteLeitura} required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Gorjeta (%)*</label>
@@ -383,7 +383,7 @@ function abrirModalTipo(modo, id = null) {
             const tipoId = document.getElementById("tipoId").value;
             const payload = {
                 cod: parseInt(document.getElementById("tipoCodigo").value),
-                descricao: document.getElementById("tipoDescricao").value.trim(),
+                descricao: document.getElementById("tipoDescricao").value,
                 gorjeta: parseFloat(document.getElementById("tipoGorjeta").value),
                 cozinha: document.getElementById("tipoCozinha").value === "true"
             };
@@ -412,7 +412,7 @@ async function excluirTipo(id) {
 // 4. GESTÃO DE ITENS DO CARDÁPIO (UC2)
 
 async function renderTelaCardapio() {
-    cacheTiposItem = (await api.get("/tipos-item/all")).filter(i => i.ativo) || [];
+    cacheTiposItem = await api.get("/tipos-item/all") || [];
     cacheTiposItem.sort((a, b) => (a.descricao || "").localeCompare(b.descricao || "", "pt-BR"));
 
     const optionsTipos = cacheTiposItem.map(t => `<option value="${t.cod}">${t.descricao} (${t.cod})</option>`).join("");
@@ -470,7 +470,7 @@ async function carregarListaCardapio() {
     const codigo = document.getElementById("buscaItemCodigo")?.value || "";
     const desc = document.getElementById("buscaItemDescricao")?.value || "";
     const tipoId = document.getElementById("buscaItemTipo")?.value || "";
-    cacheItensCardapio = (await api.get(`/cardapio?cod=${codigo}&descricao=${encodeURIComponent(desc)}&tipo_cod=${tipoId}`)).filter(i => i.ativo) || [];
+    cacheItensCardapio = await api.get(`/cardapio?cod=${codigo}&descricao=${encodeURIComponent(desc)}&tipo_cod=${tipoId}`) || [];
 
     // Ordenados pela descrição do item em ordem crescente (UC2)
     cacheItensCardapio.sort((a, b) => (a.descricao || "").localeCompare(b.descricao || "", "pt-BR"));
@@ -527,7 +527,7 @@ function abrirModalItemCardapio(modo, id = null) {
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Descrição*</label>
-                                <input type="text" maxlength="255" class="form-control" id="itemDescricao" value="${item.descricao || ""}" ${somenteLeitura} pattern=".*\\S.*" required>
+                                <input type="text" maxlength="255" class="form-control" id="itemDescricao" value="${item.descricao || ""}" ${somenteLeitura} required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Tipo de Item*</label>
@@ -564,7 +564,7 @@ function abrirModalItemCardapio(modo, id = null) {
             const payload = {
                 itemDeCardapio: {
                     cod: parseInt(document.getElementById("itemCodigo").value),
-                    descricao: document.getElementById("itemDescricao").value.trim(),
+                    descricao: document.getElementById("itemDescricao").value,
                     valor: parseFloat(document.getElementById("itemValor").value),
                 },
                 cod_tipoDeItem: parseInt(document.getElementById("itemTipoSelect").value)
@@ -631,19 +631,9 @@ async function renderTelaRelatorio() {
 
     document.getElementById("formRelatorio").addEventListener("submit", async (e) => {
         e.preventDefault();
-        let inicio = document.getElementById("relDataInicio").value;
-        let fim = document.getElementById("relDataFim").value;
+        const inicio = document.getElementById("relDataInicio").value;
+        const fim = document.getElementById("relDataFim").value;
         const rel = await api.get(`/relatorios/contas?inicio=${inicio}&fim=${fim}`);
-
-        if (inicio !== ""){
-            const [ano, mes, dia] = inicio.split("-");
-            inicio = `${dia}/${mes}/${ano}`;
-        }
-
-        if (fim !== ""){
-            const [ano, mes, dia] = fim.split("-");
-            fim = `${dia}/${mes}/${ano}`;
-        }
 
         const detalhamentoHtml = Object.entries(rel.detalhamentoPorTipo || {})
             .map(([tipo, valor]) => `<li class="list-group-item d-flex justify-content-between"><span>${tipo}</span><strong>R$ ${Number(valor).toFixed(2)}</strong></li>`)
