@@ -94,7 +94,7 @@ CREATE TABLE `forma_pagamento` (
   KEY `quemLancou_idx` (`quem_lancou`),
   CONSTRAINT `conta_num` FOREIGN KEY (`conta_num`) REFERENCES `conta` (`num`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `quem_lancou` FOREIGN KEY (`quem_lancou`) REFERENCES `usuario` (`cod`) ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=30 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -137,7 +137,7 @@ CREATE TABLE `item_da_conta` (
   CONSTRAINT `garcom_cod` FOREIGN KEY (`garcom_cod`) REFERENCES `usuario` (`cod`) ON UPDATE CASCADE,
   CONSTRAINT `item_de_cardapio_cod` FOREIGN KEY (`item_de_cardapio_cod`) REFERENCES `item_de_cardapio` (`cod`) ON UPDATE CASCADE,
   CONSTRAINT `quem_lancou_cod` FOREIGN KEY (`quem_lancou_cod`) REFERENCES `usuario` (`cod`) ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=71 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=79 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -202,4 +202,4 @@ CREATE TABLE `usuario` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-08 20:47:11
+-- Dump completed on 2026-12-08 22:50:08
