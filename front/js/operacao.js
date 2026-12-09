@@ -1,9 +1,7 @@
 // Guarda o ID do item selecionado na tela de Entregas para vincular ao formulário inferior
 let itemEntregaSelecionadoId = null;
 
-
 // 1. CONTROLE DA COZINHA (UC7)
-
 async function renderTelaCozinha() {
     document.getElementById("appContent").innerHTML = `
         <div class="card shadow-sm mb-4">
@@ -83,6 +81,11 @@ async function carregarPedidosCozinha() {
         else if (isRecebido) { data = p.data_receb_cozinha || ""; hora = p.hora_receb_cozinha || ""; }
         else { data = p.data_entrega_cozinha || ""; hora = p.hora_entrega_cozinha || ""; }
 
+        if (data !== ""){
+            const [ano, mes, dia] = data.split("-");
+            data = `${dia}/${mes}/${ano}`;
+        }
+
         let badgeStatus = `<span class="badge bg-secondary">${p.status}</span>`;
         if (isSolicitado) badgeStatus = `<span class="badge bg-warning text-dark">Solicitado</span>`;
         if (isRecebido) badgeStatus = `<span class="badge bg-primary">Recebido</span>`;
@@ -123,9 +126,7 @@ async function entregarPedidoCozinha(itemContaId) {
     await carregarPedidosCozinha();
 }
 
-
 // 2. CONTROLE DE ENTREGAS - BALCÃO (UC8)
-
 async function renderTelaEntregas() {
     itemEntregaSelecionadoId = null;
 
@@ -264,11 +265,18 @@ async function carregarPedidosEntregas() {
         // Conforme ERSw: <Receber> ativo apenas se status Solicitado e NÃO for item da Cozinha
         const podeReceber = isSolicitado && !isCozinha;
 
-        // <Entregar> ativo se já foi recebido no balcão ou concluído pela cozinha
+        // <Entregar> ativo se já foi recebido no balcão
         const podeEntregar = p.status === "EM_PREPARACAO" || p.status === "RECEBIDO";
 
-        const data = p.data_entrega_cozinha || p.data_receb_bar || p.data_solicitacao || "";
-        const hora = p.hora_entrega_cozinha || p.hora_receb_bar || p.hora_solicitacao || "";
+        let data, hora;
+        if (isSolicitado) { data = p.data_solicitacao || ""; hora = p.hora_solicitacao || ""; }
+        else if (podeEntregar) { data = p.data_receb_bar || ""; hora = p.hora_receb_bar || ""; }
+        else { data = p.data_entrega_bar || ""; hora = p.hora_entrega_bar || ""; }
+
+        if (data !== ""){
+            const [ano, mes, dia] = data.split("-");
+            data = `${dia}/${mes}/${ano}`;
+        }
 
         let badgeStatus = `<span class="badge bg-secondary">${p.status}</span>`;
         if (isSolicitado) badgeStatus = `<span class="badge bg-warning text-dark">Solicitado</span>`;

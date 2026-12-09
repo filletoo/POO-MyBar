@@ -3,20 +3,16 @@ let estadoGlobal = {
     configuracao: null
 };
 
-// Exibe alertas flutuantes Bootstrap por cima de tudo
+// Exibe alertas Bootstrap na tela
 function mostrarAlerta(mensagem, tipo = "success") {
     const container = document.getElementById("alertContainer");
-    const id = "alert-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
-
-    const alertaHtml = `
-        <div id="${id}" class="alert alert-${tipo} alert-dismissible fade show shadow" role="alert">
+    const id = "alert-" + Date.now();
+    container.innerHTML = `
+        <div id="${id}" class="alert alert-${tipo} alert-dismissible fade show shadow-sm" role="alert">
             ${mensagem}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     `;
-
-    container.insertAdjacentHTML("beforeend", alertaHtml);
-
     setTimeout(() => {
         const el = document.getElementById(id);
         if (el) el.remove();
@@ -36,7 +32,7 @@ async function atualizarModoSistema() {
     }
 
     const badge = document.getElementById("badgeModoSistema");
-    if (estadoGlobal.modo_operacao === "ATENDIMENTO") {
+    if (estadoGlobal.configuracao?.modo_operacao === "ATENDIMENTO") {
         badge.className = "badge bg-success fs-6";
         badge.innerHTML = `<i class="bi bi-check-circle"></i> Modo: ATENDIMENTO`;
     } else {
@@ -47,17 +43,18 @@ async function atualizarModoSistema() {
 
 // Roteador com verificação das precondições de Modo da ERSw
 async function navegarPara(tela, param = null) {
+    atualizarModoSistema();
     document.getElementById("alertContainer").innerHTML = "";
 
     const telasAtendimento = ["contas", "lancar-item", "fechar-conta", "cozinha", "entregas"];
     const telasGestao = ["usuarios", "tipos", "cardapio"];
 
-    if (telasAtendimento.includes(tela) && estadoGlobal.modo_operacao !== "ATENDIMENTO") {
+    if (telasAtendimento.includes(tela) && estadoGlobal.configuracao?.modo_operacao !== "ATENDIMENTO") {
         mostrarAlerta("Acesso bloqueado: o MyBar está em <strong>Modo GESTÃO</strong>. Libere os atendimentos em <em>Configuração do Sistema</em>.", "warning");
         return;
     }
 
-    if (telasGestao.includes(tela) && estadoGlobal.modo_operacao !== "GESTAO") {
+    if (telasGestao.includes(tela) && estadoGlobal.configuracao?.modo_operacao !== "GESTAO") {
         mostrarAlerta("Acesso bloqueado: o MyBar está em <strong>Modo ATENDIMENTO</strong>. Feche os atendimentos em <em>Configuração do Sistema</em> para alterar cadastros.", "warning");
         return;
     }
