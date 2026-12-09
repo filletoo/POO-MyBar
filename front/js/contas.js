@@ -6,6 +6,7 @@ let itemCardapioSelecionado = null;
 let itensEmMemoria = [];
 let exclusoesPendentes = [];
 
+
 // 1. TELA DE REGISTRO E PESQUISA DE CONTAS (UC1 - Fluxo Principal)
 
 async function renderTelaContas() {
@@ -140,7 +141,7 @@ function abrirModalConta(modo, id = null) {
                                 <div class="col-md-8">
                                     <label class="form-label">Nome*</label>
                                     <input type="text" maxlength="255" class="form-control" id="contaNome" 
-                                        value="${cliente.nome || ""}" ${somenteLeitura} pattern=".*\\S.*" required>
+                                        value="${cliente.nome || ""}" ${somenteLeitura} required>
                                 </div>
                                 <div class="col-md-4">
                                     <label class="form-label">Celular* (99 99999-9999)</label>
@@ -202,10 +203,10 @@ function abrirModalConta(modo, id = null) {
             const contaId = document.getElementById("contaId").value;
             const payload = {
                 cliente: {
-                    cpf: document.getElementById("contaCpf").value.trim(),
-                    nome: document.getElementById("contaNome").value.trim(),
-                    celular: document.getElementById("contaCelular").value.trim(),
-                    sexo: document.getElementById("contaSexo").value.trim(),
+                    cpf: document.getElementById("contaCpf").value,
+                    nome: document.getElementById("contaNome").value,
+                    celular: document.getElementById("contaCelular").value,
+                    sexo: document.getElementById("contaSexo").value,
                 },
                 conta: {
                     num: parseInt(document.getElementById("contaNumero").value),
@@ -214,7 +215,7 @@ function abrirModalConta(modo, id = null) {
                 },
                 garcom: {
                     cod: parseInt(document.getElementById("contaCodigoGarcom").value),
-                    senha: document.getElementById("contaSenhaGarcom").value.trim()
+                    senha: document.getElementById("contaSenhaGarcom").value
                 },
                 num_antigo: contaId
             };
@@ -261,7 +262,7 @@ async function excluirConta(id) {
 
 async function renderTelaLancarItem(contaId) {
     const conta = (await api.get(`/contas?num=${contaId}`))[0];
-    const cardapio = (await api.get("/cardapio")).filter(i => i.ativo) || [];
+    const cardapio = await api.get("/cardapio") || [];
     const itensBanco = await api.get(`/contas/${contaId}/itens`) || [];
 
     itemCardapioSelecionado = null;
@@ -492,7 +493,7 @@ function abrirModalExclusaoItem(contaNum, indexMemoria) {
                             <p class="small text-muted">A remoção de itens lançados exige autorização de um Administrador.</p>
                             <div class="mb-3">
                                 <label class="form-label">Usuário Administrador*</label>
-                                <input type="number" max="9999" class="form-control" id="adminUserItem" placeholder="ex: joaolimao" required>
+                                <input type="text" maxlength="100" class="form-control" id="adminUserItem" placeholder="ex: joaolimao" required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Senha Administrador*</label>
@@ -514,13 +515,12 @@ function abrirModalExclusaoItem(contaNum, indexMemoria) {
 
     document.getElementById("formConfirmarExclusaoItem").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const codAdmin = Number(document.getElementById("adminUserItem").value);
+        const nomeAdmin = document.getElementById("adminUserItem").value;
         const senhaAdmin = document.getElementById("adminPassItem").value;
 
         // Valida credenciais do Administrador antes de remover da memória
-        const usuarios = await api.get("/usuarios?nome=&cod=") || [];
-        const adminValido = usuarios.find(u => u.cod === codAdmin && u.senha === senhaAdmin && u.tipo === "ADMINISTRADOR");
-        
+        const usuarios = await api.get("/usuarios") || [];
+        const adminValido = usuarios.find(u => u.nome === nomeAdmin && u.senha === senhaAdmin && u.tipo === "ADMINISTRADOR");
         if (!adminValido) {
             mostrarAlerta("Usuário ou senha de Administrador inválidos!", "danger");
             return;
@@ -531,7 +531,7 @@ function abrirModalExclusaoItem(contaNum, indexMemoria) {
             exclusoesPendentes.push({
                 itemContaId: itemAlvo.id,
                 payloadAdmin: {
-                    cod: codAdmin,
+                    nome: nomeAdmin,
                     senha: senhaAdmin
                 }
             });
@@ -597,7 +597,7 @@ async function renderTelaFecharConta(contaId) {
         </tr>
     `).join("");
 
-    const pagamentosAtivos = (resumo.pagamentos || []).filter(p => p.ativo);
+    const pagamentosAtivos = (resumo.pagamentos || []).filter(p => p.ativo !== false);
     const pagamentosHtml = pagamentosAtivos.length > 0
         ? pagamentosAtivos.map(p => `
             <tr>
@@ -792,7 +792,7 @@ function abrirModalExclusaoPagamento(contaId, pagamentoId) {
     document.getElementById("formConfirmarExclusaoPag").addEventListener("submit", async (e) => {
         e.preventDefault();
         const payload = {
-            cod: document.getElementById("adminUserPag").value,
+            nome: document.getElementById("adminUserPag").value,
             senha: document.getElementById("adminPassPag").value
         };
         await api.delete(`/contas/${contaId}/pagamentos/${pagamentoId}`, payload);
