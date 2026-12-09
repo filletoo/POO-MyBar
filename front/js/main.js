@@ -6,13 +6,22 @@ let estadoGlobal = {
 // Exibe alertas Bootstrap na tela
 function mostrarAlerta(mensagem, tipo = "success") {
     const container = document.getElementById("alertContainer");
-    const id = "alert-" + Date.now();
-    container.innerHTML = `
-        <div id="${id}" class="alert alert-${tipo} alert-dismissible fade show shadow-sm" role="alert">
+    if (!container) return;
+
+    if (container.parentElement !== document.body) {
+        document.body.appendChild(container);
+    }
+
+    const id = "alert-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
+    const alertaHtml = `
+        <div id="${id}" class="alert alert-${tipo} alert-dismissible fade show shadow" role="alert">
             ${mensagem}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     `;
+
+    container.insertAdjacentHTML("beforeend", alertaHtml);
+
     setTimeout(() => {
         const el = document.getElementById(id);
         if (el) el.remove();
